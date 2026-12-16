@@ -1,13 +1,18 @@
 package app.kinday.ui.kids
 
 import android.content.Context
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Lock
@@ -18,6 +23,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -48,19 +54,44 @@ data class TeluguNumberItem(
 )
 
 private val TELUGU_CARDS = listOf(
+    // జంతువులు (Animals)
     TeluguAudioCard("aavu", "ఆవు", "Aavu • Cow", "ఆవు! అంబా!", "Aa-vu! Am-baa!", "🐮", "జంతువులు", Color(0xFFFFFBEB)),
     TeluguAudioCard("baathu", "బాతు", "Baathu • Duck", "బాతు! క్వాక్ క్వాక్!", "Baa-thu! Quack quack!", "🦆", "జంతువులు", Color(0xFFFEF9C3)),
     TeluguAudioCard("simham", "సింహం", "Simham • Lion", "సింహం! రోర్!", "Sim-ham! Roar!", "🦁", "జంతువులు", Color(0xFFFFF7ED)),
     TeluguAudioCard("pilli", "పిల్లి", "Pilli • Cat", "పిల్లి! మ్యావ్!", "Pil-li! Meow!", "🐱", "జంతువులు", Color(0xFFFFF1F2)),
     TeluguAudioCard("kukka", "కుక్క", "Kukka • Dog", "కుక్క! భౌ భౌ!", "Kuk-ka! Bow bow!", "🐶", "జంతువులు", Color(0xFFF0F9FF)),
     TeluguAudioCard("enugu", "ఏనుగు", "Enugu • Elephant", "ఏనుగు!", "Ae-nu-gu!", "🐘", "జంతువులు", Color(0xFFEEF2FF)),
+    TeluguAudioCard("kothi", "కోతి", "Kothi • Monkey", "కోతి! ఊ ఊ ఆ ఆ!", "Ko-thi! Oo oo aa aa!", "🐒", "జంతువులు", Color(0xFFFFFBEB)),
+    TeluguAudioCard("kodi", "కోడి", "Kodi • Rooster", "కోడి! కొక్కొరొక్కో!", "Ko-di! Kokkorokko!", "🐓", "జంతువులు", Color(0xFFFEF2F2)),
 
+    // మొదటి మాటలు (Words)
     TeluguAudioCard("amma", "అమ్మ", "Amma • Mama", "అమ్మ!", "Am-ma!", "👩", "మాటలు", Color(0xFFFFF1F2)),
     TeluguAudioCard("naanna", "నాన్న", "Naanna • Dada", "నాన్న!", "Naan-na!", "👨", "మాటలు", Color(0xFFF0F9FF)),
     TeluguAudioCard("paalu", "పాలు", "Paalu • Milk", "పాలు!", "Paa-lu!", "🥛", "మాటలు", Color(0xFFFAFAF9)),
-    TeluguAudioCard("banthi", "బంతి", "Banthi • Ball", "బంతి!", "Ban-thi!", "⚽", "మాటలు", Color(0xFFECFDF5)),
-    TeluguAudioCard("chandamaama", "చందమామ", "Chandamaama • Moon", "చందమామ!", "Chan-da-maa-ma!", "🌙", "మాటలు", Color(0xFFFEF9C3)),
+    TeluguAudioCard("banthi", "బంతి", "Banthi • Ball", "బంతి! టప్ టప్!", "Ban-thi! Bounce!", "⚽", "మాటలు", Color(0xFFECFDF5)),
+    TeluguAudioCard("chandamaama", "చందమామ", "Chandamaama • Moon", "చందమామ రావే!", "Chan-da-maa-ma raave!", "🌙", "మాటలు", Color(0xFFFEF9C3)),
 
+    // శరీర భాగాలు (Body Parts)
+    TeluguAudioCard("kallu", "కళ్ళు", "Kallu • Eyes", "కళ్ళు! బ్లింక్ బ్లింక్!", "Kal-lu! Blink blink!", "👀", "శరీరం", Color(0xFFF0F9FF)),
+    TeluguAudioCard("mukku", "ముక్కు", "Mukku • Nose", "ముక్కు! బూప్!", "Muk-ku! Boop!", "👃", "శరీరం", Color(0xFFFFFBEB)),
+    TeluguAudioCard("noru", "నోరు", "Noru • Mouth", "నోరు! ఆ!", "No-ru! Aah!", "👄", "శరీరం", Color(0xFFFFF1F2)),
+    TeluguAudioCard("chevulu", "చెవులు", "Chevulu • Ears", "చెవులు!", "Che-vu-lu!", "👂", "శరీరం", Color(0xFFFFF7ED)),
+    TeluguAudioCard("chethulu", "చేతులు", "Chethulu • Hands", "చేతులు! చప్పట్లు!", "Che-thu-lu! Clap!", "🙌", "శరీరం", Color(0xFFECFDF5)),
+
+    // పండ్లు & తిండి (Food)
+    TeluguAudioCard("aratipandu", "అరటిపండు", "Aratipandu • Banana", "అరటిపండు!", "A-ra-ti-pan-du!", "🍌", "తిండి", Color(0xFFFEF9C3)),
+    TeluguAudioCard("maamidi", "మామిడి", "Maamidi • Mango", "మామిడి పండు!", "Maa-mi-di pan-du!", "🥭", "తిండి", Color(0xFFFFF7ED)),
+    TeluguAudioCard("apple", "ఆపిల్", "Apple", "ఆపిల్! కరకర!", "Ap-ple! Crunch!", "🍎", "తిండి", Color(0xFFFEF2F2)),
+    TeluguAudioCard("annam", "అన్నం", "Annam • Rice", "అన్నం! ఆమ్ ఆమ్!", "An-nam! Yum yum!", "🍚", "తిండి", Color(0xFFFAFAF9)),
+
+    // శబ్దాలు & పనులు (Actions)
+    TeluguAudioCard("chappatlu", "చప్పట్లు", "Chappatlu • Clap", "చప్పట్లు! భలే!", "Chap-pat-lu! Clap clap!", "👏", "శబ్దాలు", Color(0xFFFFFBEB)),
+    TeluguAudioCard("byebye", "బై బై", "Bye Bye • Wave", "బై బై! టాటా!", "Bye bye! Taa taa!", "👋", "శబ్దాలు", Color(0xFFF0F9FF)),
+    TeluguAudioCard("nidra", "నిద్ర", "Nidra • Sleep", "జో జో! నిద్ర!", "Jo jo! Ni-dra!", "😴", "శబ్దాలు", Color(0xFFEEF2FF)),
+    TeluguAudioCard("railu", "రైలు", "Railu • Train", "రైలు! చుక్ చుక్!", "Rai-lu! Chuk chuk!", "🚂", "శబ్దాలు", Color(0xFFFEF2F2)),
+    TeluguAudioCard("vaana", "వాన", "Vaana • Rain", "వాన! టప్ టప్!", "Vaa-na! Tip tip!", "🌧️", "శబ్దాలు", Color(0xFFECFEFF)),
+
+    // అచ్చులు (Vowels)
     TeluguAudioCard("a", "అ — అమ్మ", "A — Amma", "అ! అమ్మ!", "A! Am-ma!", "అ", "అచ్చులు", Color(0xFFFFF1F2)),
     TeluguAudioCard("aa", "ఆ — ఆవు", "Aa — Aavu", "ఆ! ఆవు!", "Aa! Aa-vu!", "ఆ", "అచ్చులు", Color(0xFFFFFBEB)),
     TeluguAudioCard("i", "ఇ — ఇల్లు", "I — Illu", "ఇ! ఇల్లు!", "I! Il-lu!", "ఇ", "అచ్చులు", Color(0xFFF0F9FF)),
@@ -68,6 +99,7 @@ private val TELUGU_CARDS = listOf(
     TeluguAudioCard("u", "ఉ — ఉడుత", "U — Udutha", "ఉ! ఉడుత!", "U! U-du-tha!", "ఉ", "అచ్చులు", Color(0xFFFFF7ED)),
     TeluguAudioCard("oo", "ఊ — ఊయల", "Oo — Ooyala", "ఊ! ఊయల!", "Oo! Oo-ya-la!", "ఊ", "అచ్చులు", Color(0xFFFAF5FF)),
 
+    // రంగులు (Colors)
     TeluguAudioCard("erupu", "ఎరుపు", "Erupu • Red", "ఎరుపు!", "E-ru-pu!", "❤️", "రంగులు", Color(0xFFFEE2E2)),
     TeluguAudioCard("neelam", "నీలం", "Neelam • Blue", "నీలం!", "Nee-lam!", "💙", "రంగులు", Color(0xFFDBEAFE)),
     TeluguAudioCard("pasupu", "పసుపు", "Pasupu • Yellow", "పసుపు!", "Pa-su-pu!", "💛", "రంగులు", Color(0xFFFEF9C3)),
@@ -103,7 +135,7 @@ fun KidsPlayScreen(isTablet: Boolean) {
     var slowSpeech by remember { mutableStateOf(prefs.getBoolean("slow_speech", true)) }
     var chimesEnabled by remember { mutableStateOf(prefs.getBoolean("chimes", true)) }
     var showPhonetics by remember { mutableStateOf(prefs.getBoolean("phonetics", true)) }
-    var dailyLimitMinutes by remember { mutableIntStateOf(prefs.getInt("limit_min", 15)) }
+    val dailyLimitMinutes by remember { mutableIntStateOf(prefs.getInt("limit_min", 15)) }
     val parentPin by remember { mutableStateOf(prefs.getString("pin", "1234") ?: "1234") }
 
     var wordsHeard by remember { mutableIntStateOf(0) }
@@ -114,6 +146,7 @@ fun KidsPlayScreen(isTablet: Boolean) {
         mutableStateOf(if (ageMode == AgeMode.KIDS_3_6) "games" else "audio")
     }
     var selectedPack by remember { mutableStateOf("జంతువులు") }
+    var activeCardId by remember { mutableStateOf<String?>(null) }
     var showSupervisionGate by remember { mutableStateOf(false) }
     var supervisionUnlocked by remember { mutableStateOf(false) }
 
@@ -160,6 +193,11 @@ fun KidsPlayScreen(isTablet: Boolean) {
                             label = { Text("మాటలు", fontWeight = FontWeight.Bold) }
                         )
                         FilterChip(
+                            selected = activeSection == "peek",
+                            onClick = { activeSection = "peek" },
+                            label = { Text("దాగుడు", fontWeight = FontWeight.Bold) }
+                        )
+                        FilterChip(
                             selected = activeSection == "games",
                             onClick = { activeSection = "games" },
                             label = { Text("ఆటలు", fontWeight = FontWeight.Bold) }
@@ -203,8 +241,11 @@ fun KidsPlayScreen(isTablet: Boolean) {
                 }
             } else if (activeSection == "audio") {
                 Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        listOf("జంతువులు", "మాటలు", "అచ్చులు", "రంగులు").forEach { pack ->
+                    Row(
+                        modifier = Modifier.horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        listOf("జంతువులు", "మాటలు", "శరీరం", "తిండి", "శబ్దాలు", "అచ్చులు", "రంగులు").forEach { pack ->
                             FilterChip(
                                 selected = selectedPack == pack,
                                 onClick = { selectedPack = pack },
@@ -220,18 +261,26 @@ fun KidsPlayScreen(isTablet: Boolean) {
                         horizontalArrangement = Arrangement.spacedBy(14.dp)
                     ) {
                         items(cards, key = { it.id }) { card ->
+                            val isBouncing = activeCardId == card.id
+                            val scale by animateFloatAsState(
+                                targetValue = if (isBouncing) 1.07f else 1f,
+                                animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy),
+                                label = "cardScale"
+                            )
                             Card(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .height(176.dp)
+                                    .scale(scale)
                                     .clickable {
+                                        activeCardId = card.id
                                         audioTrainer.playTapChime(chimesEnabled)
                                         audioTrainer.speakTelugu(card.spokenTelugu, card.spokenPhonetic, slowSpeech)
                                         wordsHeard += 1
                                     },
                                 shape = RoundedCornerShape(26.dp),
                                 colors = CardDefaults.cardColors(containerColor = card.bgColor),
-                                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+                                elevation = CardDefaults.cardElevation(defaultElevation = if (isBouncing) 6.dp else 2.dp)
                             ) {
                                 Column(
                                     modifier = Modifier.fillMaxSize().padding(14.dp),
@@ -253,6 +302,68 @@ fun KidsPlayScreen(isTablet: Boolean) {
                                         Icon(Icons.Default.VolumeUp, contentDescription = null, modifier = Modifier.size(13.dp), tint = Color(0xFF78716C))
                                         Text("నొక్కండి", fontSize = 10.sp, color = Color(0xFF78716C))
                                     }
+                                }
+                            }
+                        }
+                    }
+                }
+            } else if (activeSection == "peek") {
+                // Interactive Peek-a-Boo (దాగుడుమూతలు)
+                var seed by remember { mutableIntStateOf(0) }
+                val peekList = remember(seed) { TELUGU_CARDS.shuffled().take(4) }
+                val opened = remember(seed) { mutableStateListOf(false, false, false, false) }
+                val hiders = listOf("🌳", "☁️", "🎁", "🧺")
+
+                Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text("దాగుడుమూతలు! ఎవరు దాక్కున్నారు?", fontSize = 17.sp, fontWeight = FontWeight.Black)
+                        FilledTonalButton(onClick = { seed += 1 }) {
+                            Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text("మళ్ళీ దాచు")
+                        }
+                    }
+                    LazyVerticalGrid(
+                        columns = GridCells.Fixed(2),
+                        verticalArrangement = Arrangement.spacedBy(14.dp),
+                        horizontalArrangement = Arrangement.spacedBy(14.dp)
+                    ) {
+                        items((0..3).toList()) { idx ->
+                            val isOpen = opened[idx]
+                            val card = peekList[idx]
+                            Card(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(200.dp)
+                                    .clickable {
+                                        if (!isOpen) {
+                                            opened[idx] = true
+                                            audioTrainer.playSuccessChime(chimesEnabled)
+                                        } else {
+                                            audioTrainer.playTapChime(chimesEnabled)
+                                        }
+                                        audioTrainer.speakTelugu("హాయ్! ${card.spokenTelugu}", "Peek a boo! ${card.spokenPhonetic}", slowSpeech)
+                                        wordsHeard += 1
+                                    },
+                                shape = RoundedCornerShape(28.dp),
+                                colors = CardDefaults.cardColors(containerColor = if (isOpen) card.bgColor else Color(0xFFFEF3C7))
+                            ) {
+                                Column(
+                                    modifier = Modifier.fillMaxSize().padding(16.dp),
+                                    verticalArrangement = Arrangement.Center,
+                                    horizontalAlignment = Alignment.CenterHorizontally
+                                ) {
+                                    Text(if (isOpen) card.emoji else hiders[idx], fontSize = 62.sp)
+                                    Spacer(Modifier.height(8.dp))
+                                    Text(
+                                        text = if (isOpen) card.teluguLabel else "ఎవరున్నారు? నొక్కు!",
+                                        fontSize = 18.sp,
+                                        fontWeight = FontWeight.Black
+                                    )
                                 }
                             }
                         }

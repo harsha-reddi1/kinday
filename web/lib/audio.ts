@@ -1,4 +1,4 @@
-// Offline Telugu + Phonetic Web Speech & Gentle Web Audio Chimes
+// Offline Telugu + Phonetic Web Speech & Playful Synthesized Toddler Sound Effects
 
 let audioCtx: AudioContext | null = null;
 
@@ -15,6 +15,17 @@ function getAudioContext(): AudioContext | null {
   }
   return audioCtx;
 }
+
+export type SoundEffectType =
+  | "pop"
+  | "moo"
+  | "chirp"
+  | "roar"
+  | "bounce"
+  | "clap"
+  | "water"
+  | "train"
+  | "lullaby";
 
 export function playTone(
   freq: number,
@@ -44,6 +55,104 @@ export function playTone(
   osc.stop(start + durationSec + 0.02);
 }
 
+function playFreqSweep(
+  fromFreq: number,
+  toFreq: number,
+  durationSec: number,
+  delaySec = 0,
+  type: OscillatorType = "sine",
+  gainPeak = 0.14
+) {
+  const ctx = getAudioContext();
+  if (!ctx) return;
+
+  const start = ctx.currentTime + delaySec;
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+
+  osc.type = type;
+  osc.frequency.setValueAtTime(fromFreq, start);
+  osc.frequency.exponentialRampToValueAtTime(Math.max(40, toFreq), start + durationSec);
+
+  gain.gain.setValueAtTime(0.0001, start);
+  gain.gain.exponentialRampToValueAtTime(gainPeak, start + 0.025);
+  gain.gain.exponentialRampToValueAtTime(0.0001, start + durationSec);
+
+  osc.connect(gain);
+  gain.connect(ctx.destination);
+
+  osc.start(start);
+  osc.stop(start + durationSec + 0.02);
+}
+
+function playSoftClap(delaySec = 0) {
+  const ctx = getAudioContext();
+  if (!ctx) return;
+  const bufferSize = Math.floor(ctx.sampleRate * 0.08);
+  const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+  const data = buffer.getChannelData(0);
+  for (let i = 0; i < bufferSize; i++) {
+    data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufferSize * 0.25));
+  }
+  const noise = ctx.createBufferSource();
+  noise.buffer = buffer;
+
+  const filter = ctx.createBiquadFilter();
+  filter.type = "bandpass";
+  filter.frequency.value = 1200;
+
+  const gain = ctx.createGain();
+  gain.gain.value = 0.25;
+
+  noise.connect(filter);
+  filter.connect(gain);
+  gain.connect(ctx.destination);
+  noise.start(ctx.currentTime + delaySec);
+}
+
+export function playSoundEffect(effect: SoundEffectType = "pop", enabled = true) {
+  if (!enabled) return;
+  switch (effect) {
+    case "moo":
+      playFreqSweep(190, 145, 0.36, 0, "sawtooth", 0.08);
+      break;
+    case "roar":
+      playFreqSweep(210, 95, 0.38, 0, "triangle", 0.14);
+      break;
+    case "chirp":
+      playFreqSweep(720, 1180, 0.11, 0, "sine", 0.12);
+      playFreqSweep(780, 1240, 0.11, 0.14, "sine", 0.12);
+      break;
+    case "bounce":
+      playFreqSweep(260, 680, 0.18, 0, "sine", 0.14);
+      break;
+    case "clap":
+      playSoftClap(0);
+      playSoftClap(0.16);
+      playSoftClap(0.32);
+      break;
+    case "water":
+      playFreqSweep(620, 1100, 0.1, 0, "sine", 0.11);
+      playFreqSweep(540, 980, 0.1, 0.12, "sine", 0.1);
+      playFreqSweep(700, 1250, 0.11, 0.24, "sine", 0.1);
+      break;
+    case "train":
+      playSoftClap(0);
+      playSoftClap(0.14);
+      playTone(587.33, 0.18, 0.28, "triangle", 0.12);
+      playTone(739.99, 0.22, 0.3, "triangle", 0.1);
+      break;
+    case "lullaby":
+      playTone(523.25, 0.22, 0, "sine", 0.1);
+      playTone(659.25, 0.22, 0.14, "sine", 0.1);
+      playTone(783.99, 0.32, 0.28, "sine", 0.11);
+      break;
+    default:
+      playTone(523.25, 0.14, 0, "triangle", 0.13);
+      break;
+  }
+}
+
 export function playTapPop(enabled = true) {
   if (!enabled) return;
   playTone(523.25, 0.12, 0, "sine", 0.12);
@@ -70,6 +179,17 @@ export function playCountNote(indexZeroBased: number, enabled = true) {
   const freq = PENTATONIC[indexZeroBased % PENTATONIC.length];
   playTone(freq, 0.26, 0, "triangle", 0.14);
 }
+
+export const SARGAM_NOTES = [
+  { sargam: "స", phonetic: "Sa", freq: 261.63, colorClass: "bg-red-400 border-red-500 text-white" },
+  { sargam: "రి", phonetic: "Ri", freq: 293.66, colorClass: "bg-orange-400 border-orange-500 text-white" },
+  { sargam: "గ", phonetic: "Ga", freq: 329.63, colorClass: "bg-yellow-400 border-yellow-500 text-stone-900" },
+  { sargam: "మ", phonetic: "Ma", freq: 349.23, colorClass: "bg-emerald-400 border-emerald-500 text-white" },
+  { sargam: "ప", phonetic: "Pa", freq: 392.0, colorClass: "bg-sky-400 border-sky-500 text-white" },
+  { sargam: "ధ", phonetic: "Dha", freq: 440.0, colorClass: "bg-indigo-400 border-indigo-500 text-white" },
+  { sargam: "ని", phonetic: "Ni", freq: 493.88, colorClass: "bg-purple-400 border-purple-500 text-white" },
+  { sargam: "స", phonetic: "Saa!", freq: 523.25, colorClass: "bg-pink-400 border-pink-500 text-white" },
+];
 
 export function findTeluguVoice(): SpeechSynthesisVoice | null {
   if (typeof window === "undefined" || !("speechSynthesis" in window)) return null;
