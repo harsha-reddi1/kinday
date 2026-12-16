@@ -21,3 +21,5 @@ class CircularExtractionResponse(BaseModel):
     events: List[ExtractedEvent] = Field(default_factory=list, description="List of events extracted from the document.")
     total_events: int = 0
     requires_manual_check: bool = True
+    scan_id: Optional[str] = None
+    quota_remaining: Optional[int] = None

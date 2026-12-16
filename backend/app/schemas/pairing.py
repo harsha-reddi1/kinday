@@ -22,6 +22,8 @@ class RedeemPairingCodeResponse(BaseModel):
     child_id: str
     child_nickname: str
     child_avatar_preset: str
+    child_age_band: str = "kid_4_to_6"
+    family_timezone: str = "UTC"
 
 
 class SetParentPinRequest(BaseModel):

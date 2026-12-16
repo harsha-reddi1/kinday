@@ -1,31 +1,26 @@
 package app.kinday.ui.parent
 
-import androidx.compose.foundation.background
+import android.content.Context
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.UploadFile
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-
-data class ExtractedEventUi(
-    val id: String,
-    val title: String,
-    val date: String,
-    val time: String,
-    val category: String,
-    val isConfirmed: Boolean = false
-)
+import app.kinday.data.remote.KinDayApiClient
+import app.kinday.data.remote.RemoteCalendarEvent
+import app.kinday.data.sync.RoutineSyncWorker
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -33,18 +28,35 @@ fun ParentHubScreen(
     isTablet: Boolean,
     onSwitchToKidsZone: () -> Unit
 ) {
-    val sampleEvents = listOf(
-        ExtractedEventUi("1", "Science Exhibition Project", "Dec 12, 2026", "09:00 AM", "School"),
-        ExtractedEventUi("2", "Annual Sports Practice", "Dec 15, 2026", "All Day", "Activity"),
-        ExtractedEventUi("3", "Term 2 Activity Fee Deadline", "Dec 20, 2026", "05:00 PM", "Fee")
-    )
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val prefs = remember { context.getSharedPreferences(RoutineSyncWorker.PREFS_NAME, Context.MODE_PRIVATE) }
+    val bearerToken = prefs.getString(RoutineSyncWorker.KEY_BEARER_TOKEN, null)
+
+    var events by remember { mutableStateOf<List<RemoteCalendarEvent>>(emptyList()) }
+    var statusMessage by remember { mutableStateOf<String?>(null) }
+    var isLoading by remember { mutableStateOf(false) }
+
+    LaunchedEffect(bearerToken) {
+        if (!bearerToken.isNullOrBlank()) {
+            scope.launch {
+                isLoading = true
+                try {
+                    events = KinDayApiClient.fetchCalendarEvents(bearerToken)
+                    statusMessage = null
+                } catch (e: Exception) {
+                    statusMessage = e.message ?: "Unable to load events."
+                } finally {
+                    isLoading = false
+                }
+            }
+        }
+    }
 
     Scaffold(
         topBar = {
             TopAppBar(
-                title = {
-                    Text("kinDay Parent Hub", fontWeight = FontWeight.Bold)
-                },
+                title = { Text("kinDay Parent Hub", fontWeight = FontWeight.Bold) },
                 actions = {
                     Button(
                         onClick = onSwitchToKidsZone,
@@ -58,7 +70,6 @@ fun ParentHubScreen(
         }
     ) { innerPadding ->
         if (isTablet) {
-            // Tablet Hero Layout: Side-by-Side Split View
             Row(
                 modifier = Modifier
                     .fillMaxSize()
@@ -66,104 +77,103 @@ fun ParentHubScreen(
                     .padding(16.dp),
                 horizontalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                // Left 50%: Document Viewer & Upload Zone
                 Card(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxHeight(),
+                    modifier = Modifier.weight(1f).fillMaxHeight(),
                     shape = RoundedCornerShape(20.dp),
                     colors = CardDefaults.cardColors(containerColor = Color.White)
                 ) {
                     Column(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(20.dp),
+                        modifier = Modifier.fillMaxSize().padding(20.dp),
                         verticalArrangement = Arrangement.Center,
-                        horizontalAlignment = Alignment.CenterVertically
+                        horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         Icon(
                             imageVector = Icons.Default.UploadFile,
-                            contentDescription = "Upload",
+                            contentDescription = "Circular Upload",
                             tint = Color(0xFFEA580C),
                             modifier = Modifier.size(64.dp)
                         )
                         Spacer(modifier = Modifier.height(12.dp))
                         Text(
-                            text = "Drop School Circular or Take Photo",
+                            text = "School Circular AI Extraction",
                             fontWeight = FontWeight.Bold,
                             fontSize = 18.sp
                         )
                         Text(
-                            text = "AI extracts dates into drafts with zero child data exposure",
+                            text = "Suggested by AI. Parent review required before saving.",
                             fontSize = 12.sp,
                             color = Color(0xFF78716C)
                         )
                     }
                 }
 
-                // Right 50%: Extracted Draft Events
                 Card(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxHeight(),
+                    modifier = Modifier.weight(1f).fillMaxHeight(),
                     shape = RoundedCornerShape(20.dp),
                     colors = CardDefaults.cardColors(containerColor = Color.White)
                 ) {
-                    EventListContent(events = sampleEvents)
+                    EventListContent(events = events, isLoading = isLoading, statusMessage = statusMessage)
                 }
             }
         } else {
-            // Phone Layout: Vertical Stack
             Column(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(innerPadding)
                     .padding(16.dp)
             ) {
-                EventListContent(events = sampleEvents)
+                EventListContent(events = events, isLoading = isLoading, statusMessage = statusMessage)
             }
         }
     }
 }
 
 @Composable
-fun EventListContent(events: List<ExtractedEventUi>) {
+fun EventListContent(
+    events: List<RemoteCalendarEvent>,
+    isLoading: Boolean,
+    statusMessage: String?
+) {
     Column(modifier = Modifier.padding(16.dp)) {
         Text(
-            text = "AI Extracted Draft Events",
+            text = "Family Calendar Events",
             fontSize = 18.sp,
             fontWeight = FontWeight.Bold
         )
         Text(
-            text = "Suggested by AI. Review and confirm before adding to calendar.",
+            text = "Synced directly from your kinDay backend.",
             fontSize = 12.sp,
             color = Color(0xFF78716C),
             modifier = Modifier.padding(bottom = 12.dp)
         )
 
-        LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            items(events) { event ->
-                Card(
-                    shape = RoundedCornerShape(16.dp),
-                    colors = CardDefaults.cardColors(containerColor = Color(0xFFFAFAF9))
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(16.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
+        if (isLoading) {
+            CircularProgressIndicator(modifier = Modifier.padding(16.dp))
+        } else if (!statusMessage.isNullOrBlank()) {
+            Text(statusMessage, fontSize = 13.sp, color = Color(0xFF78716C))
+        } else if (events.isEmpty()) {
+            Text("No upcoming events yet.", fontSize = 13.sp, color = Color(0xFF78716C))
+        } else {
+            LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                items(events, key = { it.id }) { event ->
+                    Card(
+                        shape = RoundedCornerShape(16.dp),
+                        colors = CardDefaults.cardColors(containerColor = Color(0xFFFAFAF9))
                     ) {
-                        Column {
-                            Text(event.title, fontWeight = FontWeight.Bold, fontSize = 15.sp)
-                            Text("${event.date} • ${event.time}", fontSize = 12.sp, color = Color(0xFF78716C))
-                        }
-                        Button(
-                            onClick = { /* Confirm */ },
-                            shape = RoundedCornerShape(10.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFEA580C))
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(16.dp),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text("Confirm")
+                            Icon(
+                                imageVector = Icons.Default.CalendarMonth,
+                                contentDescription = null,
+                                tint = Color(0xFFEA580C)
+                            )
+                            Column {
+                                Text(event.title, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                                Text("${event.startTime.take(10)} • ${event.kind}", fontSize = 12.sp, color = Color(0xFF78716C))
+                            }
                         }
                     }
                 }
