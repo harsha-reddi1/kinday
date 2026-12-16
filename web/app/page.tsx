@@ -1,89 +1,188 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
-import { Shield, Sparkles, FileText, Smartphone } from "lucide-react";
-import { supabase } from "@/lib/supabase";
+import { Lock, Volume2, Gamepad2, Moon, Shield } from "lucide-react";
+import AudioTrainingView from "@/components/AudioTrainingView";
+import KidsGamesView from "@/components/KidsGamesView";
+import SupervisionDrawer from "@/components/SupervisionDrawer";
+import {
+  DEFAULT_SETTINGS,
+  loadPlayStats,
+  loadSupervisionSettings,
+  PlayStats,
+  savePlayStats,
+  saveSupervisionSettings,
+  SupervisionSettings,
+  todayIso,
+} from "@/lib/content";
 
-export default function Home() {
-  const [hasParentSession, setHasParentSession] = useState(false);
-  const [pairedChildName, setPairedChildName] = useState<string | null>(null);
+export default function KinDayKidsHome() {
+  const [settings, setSettings] = useState<SupervisionSettings>(DEFAULT_SETTINGS);
+  const [stats, setStats] = useState<PlayStats>({
+    date: todayIso(),
+    audioTaps: 0,
+    quizMatches: 0,
+    gamesFinished: 0,
+    secondsPlayed: 0,
+  });
+  const [activeSection, setActiveSection] = useState<"audio" | "games">("audio");
+  const [supervisionOpen, setSupervisionOpen] = useState(false);
 
+  // Hydrate persisted supervision settings & stats
   useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => {
-      setHasParentSession(Boolean(data.session));
-    });
-    const storedName = localStorage.getItem("kinday_paired_child_name");
-    if (localStorage.getItem("kinday_device_token") && storedName) {
-      setPairedChildName(storedName);
+    const loadedSettings = loadSupervisionSettings();
+    setSettings(loadedSettings);
+    setStats(loadPlayStats());
+    if (loadedSettings.ageMode === "kids_3_6") {
+      setActiveSection("games");
+    } else {
+      setActiveSection("audio");
     }
   }, []);
 
+  // Screen-time tracker (ticks every 5 seconds while open)
+  useEffect(() => {
+    const id = setInterval(() => {
+      setStats((prev) => {
+        const next = { ...prev, secondsPlayed: prev.secondsPlayed + 5 };
+        savePlayStats(next);
+        return next;
+      });
+    }, 5000);
+    return () => clearInterval(id);
+  }, []);
+
+  const handleUpdateSettings = (next: SupervisionSettings) => {
+    setSettings(next);
+    saveSupervisionSettings(next);
+    if (next.ageMode === "toddler_1_2") setActiveSection("audio");
+    if (next.ageMode === "kids_3_6") setActiveSection("games");
+  };
+
+  const bumpStat = (key: "audioTaps" | "quizMatches" | "gamesFinished") => {
+    setStats((prev) => {
+      const next = { ...prev, [key]: prev[key] + 1 };
+      savePlayStats(next);
+      return next;
+    });
+  };
+
+  const isTimeUp =
+    settings.dailyLimitMinutes > 0 && stats.secondsPlayed >= settings.dailyLimitMinutes * 60;
+
   return (
-    <main className="min-h-screen bg-stone-50 flex flex-col items-center justify-center p-6 text-stone-800">
-      <div className="max-w-2xl w-full text-center space-y-6">
-        <div className="inline-flex items-center gap-2 bg-stone-200/80 px-3 py-1.5 rounded-full text-xs font-semibold text-stone-700 tracking-wide">
-          <Shield className="w-3.5 h-3.5 text-stone-600" />
-          <span>Single Product • Two Calm Modules</span>
+    <div className="min-h-screen bg-amber-50/50 text-stone-900 flex flex-col">
+      {/* Kids-First Top Bar */}
+      <header className="bg-white/90 backdrop-blur border-b border-amber-200/70 px-4 sm:px-8 py-3.5 flex flex-wrap items-center justify-between gap-3 sticky top-0 z-20">
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 rounded-2xl bg-amber-300 flex items-center justify-center text-xl shadow-sm">
+            🐥
+          </div>
+          <div>
+            <h1 className="text-xl font-black tracking-tight text-stone-900">
+              kin<span className="text-orange-600">Day</span> Kids
+            </h1>
+            <p className="text-[11px] font-semibold text-stone-500">
+              {settings.ageMode === "toddler_1_2"
+                ? "1–2 Yrs Audio Training"
+                : settings.ageMode === "kids_3_6"
+                  ? "Calm Kids Games"
+                  : "Audio Training & Calm Play"}
+            </p>
+          </div>
         </div>
 
-        <h1 className="text-4xl sm:text-5xl font-extrabold tracking-tight text-stone-900">
-          kin<span className="text-orange-600">Day</span>
-        </h1>
-        <p className="text-stone-600 text-lg leading-relaxed max-w-lg mx-auto">
-          Turn school circulars into a reliable family plan, and give children an age-appropriate routine board.
-        </p>
-
-        <div className="grid sm:grid-cols-2 gap-4 pt-6 text-left">
-          {/* Module A: Parent Hub Card */}
-          <Link
-            href="/dashboard"
-            className="group p-6 bg-white rounded-2xl border border-stone-200/80 hover:border-orange-500/50 shadow-sm hover:shadow-md transition-all flex flex-col justify-between"
-          >
-            <div>
-              <div className="w-10 h-10 rounded-xl bg-orange-100 flex items-center justify-center text-orange-600 mb-4 group-hover:scale-105 transition-transform">
-                <FileText className="w-5 h-5" />
-              </div>
-              <h2 className="text-lg font-bold text-stone-900 mb-1">Parent Hub</h2>
-              <p className="text-sm text-stone-500 mb-4">
-                Scan school circulars with Gemini AI, approve tasks, manage routines, calendar &amp; milestones.
-              </p>
+        <div className="flex items-center gap-2.5">
+          {settings.ageMode === "all" && (
+            <div className="flex bg-amber-100/80 p-1 rounded-2xl border border-amber-200">
+              <button
+                onClick={() => setActiveSection("audio")}
+                className={`px-3.5 py-2 rounded-xl text-xs font-extrabold flex items-center gap-1.5 transition-all ${
+                  activeSection === "audio"
+                    ? "bg-white text-stone-900 shadow-sm"
+                    : "text-stone-600 hover:text-stone-900"
+                }`}
+              >
+                <Volume2 className="w-4 h-4 text-orange-600" />
+                <span>Audio (1–2 yrs)</span>
+              </button>
+              <button
+                onClick={() => setActiveSection("games")}
+                className={`px-3.5 py-2 rounded-xl text-xs font-extrabold flex items-center gap-1.5 transition-all ${
+                  activeSection === "games"
+                    ? "bg-white text-stone-900 shadow-sm"
+                    : "text-stone-600 hover:text-stone-900"
+                }`}
+              >
+                <Gamepad2 className="w-4 h-4 text-sky-600" />
+                <span>Games (3–6 yrs)</span>
+              </button>
             </div>
-            <span className="text-xs font-semibold text-orange-600 inline-flex items-center gap-1 group-hover:translate-x-1 transition-transform">
-              {hasParentSession ? "Continue to Parent Hub" : "Sign In / Get Started"} &rarr;
-            </span>
-          </Link>
+          )}
 
-          {/* Module B: Kids Zone Card */}
-          <Link
-            href="/kids"
-            className="group p-6 bg-amber-50/60 rounded-2xl border border-amber-200/80 hover:border-amber-400 shadow-sm hover:shadow-md transition-all flex flex-col justify-between"
+          {/* Discreet Grown-Up Supervision Gate */}
+          <button
+            onClick={() => setSupervisionOpen(true)}
+            className="px-3 py-2 bg-stone-100 hover:bg-stone-200 rounded-2xl border border-stone-200 text-stone-600 text-xs font-bold flex items-center gap-1.5"
+            title="Parent Supervision (PIN locked)"
           >
-            <div>
-              <div className="w-10 h-10 rounded-xl bg-amber-200/80 flex items-center justify-center text-amber-700 mb-4 group-hover:scale-105 transition-transform">
-                {pairedChildName ? <Sparkles className="w-5 h-5" /> : <Smartphone className="w-5 h-5" />}
-              </div>
-              <h2 className="text-lg font-bold text-stone-900 mb-1">Kids Zone (My Day)</h2>
-              <p className="text-sm text-stone-600 mb-4">
-                {pairedChildName
-                  ? `Paired for ${pairedChildName}. Open today's picture-first routine board.`
-                  : "Pair this tablet with an 8-character code, or switch from Parent Hub."}
-              </p>
-            </div>
-            <span className="text-xs font-semibold text-amber-700 inline-flex items-center gap-1 group-hover:translate-x-1 transition-transform">
-              {pairedChildName ? `Open ${pairedChildName}'s Day` : "Pair / Launch Kids View"} &rarr;
-            </span>
-          </Link>
+            <Lock className="w-3.5 h-3.5" />
+            <span className="hidden sm:inline">Grown-Up</span>
+          </button>
         </div>
+      </header>
 
-        <div className="pt-8 text-xs text-stone-400 flex flex-wrap items-center justify-center gap-3">
-          <span>✓ Zero Ads &amp; No Tracking</span>
-          <span>•</span>
-          <span>✓ Parent-Reviewed AI Only</span>
-          <span>•</span>
-          <span>✓ Phone, Tablet &amp; Web</span>
-        </div>
-      </div>
-    </main>
+      {/* Main Play Space or Screen-Time Rest Screen */}
+      <main className="flex-1 max-w-6xl w-full mx-auto p-4 sm:p-8">
+        {isTimeUp ? (
+          <div className="bg-white border-2 border-amber-200 rounded-3xl max-w-md mx-auto my-12 p-8 text-center space-y-4 shadow-sm">
+            <div className="w-16 h-16 bg-indigo-100 rounded-3xl flex items-center justify-center mx-auto text-indigo-600">
+              <Moon className="w-8 h-8" />
+            </div>
+            <h2 className="text-2xl font-black text-stone-900">Time for a Break!</h2>
+            <p className="text-sm text-stone-600">
+              You played for {settings.dailyLimitMinutes} minutes today. Time to stretch and play offline!
+            </p>
+            <button
+              onClick={() => setSupervisionOpen(true)}
+              className="px-5 py-2.5 bg-stone-900 text-white rounded-2xl text-xs font-bold inline-flex items-center gap-1.5"
+            >
+              <Lock className="w-3.5 h-3.5" /> Grown-Up Unlock
+            </button>
+          </div>
+        ) : activeSection === "audio" ? (
+          <AudioTrainingView
+            slowSpeech={settings.slowSpeech}
+            chimesEnabled={settings.chimesEnabled}
+            onAudioTap={() => bumpStat("audioTaps")}
+            onQuizMatch={() => bumpStat("quizMatches")}
+          />
+        ) : (
+          <KidsGamesView
+            slowSpeech={settings.slowSpeech}
+            chimesEnabled={settings.chimesEnabled}
+            onGameComplete={() => bumpStat("gamesFinished")}
+          />
+        )}
+      </main>
+
+      <footer className="py-4 px-6 text-center text-[11px] text-stone-400 flex items-center justify-center gap-2">
+        <Shield className="w-3.5 h-3.5" />
+        <span>Ad-free • Offline voice &amp; chimes • Zero tracking</span>
+      </footer>
+
+      <SupervisionDrawer
+        open={supervisionOpen}
+        onClose={() => setSupervisionOpen(false)}
+        settings={settings}
+        onUpdateSettings={handleUpdateSettings}
+        stats={stats}
+        onResetTimer={() => {
+          const reset = { ...stats, secondsPlayed: 0 };
+          setStats(reset);
+          savePlayStats(reset);
+        }}
+      />
+    </div>
   );
 }

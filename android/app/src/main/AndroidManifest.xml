@@ -1,13 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- Strictly minimal permissions required for network sync -->
-    <uses-permission android:name="android.permission.INTERNET" />
-
+    <!-- 100% Offline, Ad-Free, Zero Tracking, Zero Network Permissions -->
     <application
         android:allowBackup="true"
         android:icon="@mipmap/ic_launcher"
-        android:label="kinDay"
+        android:label="kinDay Kids"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:theme="@android:style/Theme.Material.Light.NoActionBar">
