@@ -3,20 +3,26 @@ from fastapi import Header, HTTPException, status, Depends
 from supabase import create_client, Client
 
 from app.core.config import settings
-from app.core.security import hash_device_token
 
-_supabase_admin: Optional[Client] = None
+_supabase_anon: Optional[Client] = None
 
 
 def get_supabase_admin() -> Client:
-    """Lazy-initialized Supabase service-role client."""
-    global _supabase_admin
-    if _supabase_admin is None:
-        _supabase_admin = create_client(
+    """Lazy-initialized base Supabase client."""
+    global _supabase_anon
+    if _supabase_anon is None:
+        _supabase_anon = create_client(
             settings.SUPABASE_URL,
             settings.SUPABASE_SERVICE_ROLE_KEY,
         )
-    return _supabase_admin
+    return _supabase_anon
+
+
+def get_supabase_for_user(access_token: str) -> Client:
+    """Returns a user-scoped Supabase client whose PostgREST requests execute under the user's JWT (RLS)."""
+    client = create_client(settings.SUPABASE_URL, settings.SUPABASE_SERVICE_ROLE_KEY)
+    client.postgrest.auth(access_token)
+    return client
 
 
 def compute_age_band(birth_year: int, birth_month: int) -> str:
@@ -37,7 +43,7 @@ def compute_age_band(birth_year: int, birth_month: int) -> str:
 
 
 async def get_current_user(authorization: Optional[str] = Header(None)) -> Dict[str, Any]:
-    """Validates Supabase Bearer JWT and returns authenticated user info."""
+    """Validates Supabase Bearer JWT and returns authenticated user info + access_token."""
     if not authorization or not authorization.startswith("Bearer "):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
@@ -60,6 +66,7 @@ async def get_current_user(authorization: Optional[str] = Header(None)) -> Dict[
         return {
             "id": str(user_resp.user.id),
             "email": user_resp.user.email,
+            "access_token": token,
         }
     except HTTPException:
         raise
@@ -71,8 +78,8 @@ async def get_current_user(authorization: Optional[str] = Header(None)) -> Dict[
 
 
 def get_parent_family(user: Dict[str, Any] = Depends(get_current_user)) -> Dict[str, Any]:
-    """Resolves the authenticated parent's family membership."""
-    sb = get_supabase_admin()
+    """Resolves the authenticated parent's family membership using their RLS-scoped JWT."""
+    sb = get_supabase_for_user(user["access_token"])
     res = (
         sb.table("kd_family_members")
         .select("id, family_id, role, parent_pin_hash, consent_policy_version, consent_timestamp, kd_families(id, name, timezone)")
@@ -90,6 +97,7 @@ def get_parent_family(user: Dict[str, Any] = Depends(get_current_user)) -> Dict[
     return {
         "user_id": user["id"],
         "email": user.get("email"),
+        "access_token": user["access_token"],
         "member_id": member["id"],
         "family_id": member["family_id"],
         "family_name": family.get("name", "My Family"),
@@ -100,9 +108,9 @@ def get_parent_family(user: Dict[str, Any] = Depends(get_current_user)) -> Dict[
     }
 
 
-def assert_child_in_family(child_id: str, family_id: str) -> Dict[str, Any]:
+def assert_child_in_family(child_id: str, family_id: str, access_token: Optional[str] = None) -> Dict[str, Any]:
     """Ensures a child belongs to the given family."""
-    sb = get_supabase_admin()
+    sb = get_supabase_for_user(access_token) if access_token else get_supabase_admin()
     res = (
         sb.table("kd_children")
         .select("*")
@@ -117,52 +125,3 @@ def assert_child_in_family(child_id: str, family_id: str) -> Dict[str, Any]:
             detail="Child not found in your family.",
         )
     return res.data[0]
-
-
-async def verify_kid_or_parent_access(
-    child_id: str,
-    authorization: Optional[str] = Header(None),
-    x_device_token: Optional[str] = Header(None, alias="X-Device-Token"),
-) -> Dict[str, Any]:
-    """Authorizes Kids Zone endpoints via either a paired device token or a parent's JWT."""
-    sb = get_supabase_admin()
-
-    # 1. Paired Kid Device token path
-    if x_device_token:
-        token_hash = hash_device_token(x_device_token.strip())
-        dev_res = (
-            sb.table("kd_kid_devices")
-            .select("id, child_id, is_revoked")
-            .eq("device_token_hash", token_hash)
-            .eq("child_id", child_id)
-            .limit(1)
-            .execute()
-        )
-        if not dev_res.data:
-            raise HTTPException(
-                status_code=status.HTTP_401_UNAUTHORIZED,
-                detail="Device is not paired.",
-            )
-        device = dev_res.data[0]
-        if device.get("is_revoked"):
-            raise HTTPException(
-                status_code=status.HTTP_401_UNAUTHORIZED,
-                detail="Device pairing was revoked by a parent.",
-            )
-        import datetime
-        sb.table("kd_kid_devices").update({
-            "last_sync_at": datetime.datetime.now(datetime.timezone.utc).isoformat()
-        }).eq("id", device["id"]).execute()
-        return {"mode": "device", "device_id": device["id"], "child_id": child_id}
-
-    # 2. Shared Tablet / Parent Browser switch path
-    if authorization and authorization.startswith("Bearer "):
-        user = await get_current_user(authorization)
-        family = get_parent_family(user)
-        assert_child_in_family(child_id, family["family_id"])
-        return {"mode": "parent_shared", "user_id": user["id"], "family_id": family["family_id"], "child_id": child_id}
-
-    raise HTTPException(
-        status_code=status.HTTP_401_UNAUTHORIZED,
-        detail="Missing pairing device token or parent session.",
-    )

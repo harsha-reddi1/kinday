@@ -23,9 +23,9 @@ async def generate_code(
     family: Dict[str, Any] = Depends(get_parent_family),
 ):
     """Parent initiates device pairing for a child profile."""
-    assert_child_in_family(req.child_id, family["family_id"])
+    assert_child_in_family(req.child_id, family["family_id"], family["access_token"])
     try:
-        code = pairing_service.create_pairing_code(req.child_id)
+        code = pairing_service.create_pairing_code(req.child_id, family["access_token"])
         return CreatePairingCodeResponse(pairing_code=code, child_id=req.child_id)
     except Exception as e:
         raise HTTPException(
@@ -38,8 +38,7 @@ async def generate_code(
 async def redeem_code(req: RedeemPairingCodeRequest):
     """Kid companion device redeems 8-char code to acquire a device token."""
     try:
-        result = pairing_service.redeem_pairing_code(req.pairing_code, req.device_name)
-        return result
+        return pairing_service.redeem_pairing_code(req.pairing_code, req.device_name)
     except ValueError as ve:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(ve))
     except Exception as e:
@@ -54,8 +53,8 @@ async def list_child_devices(
     child_id: str,
     family: Dict[str, Any] = Depends(get_parent_family),
 ):
-    assert_child_in_family(child_id, family["family_id"])
-    return {"devices": pairing_service.list_devices(child_id)}
+    assert_child_in_family(child_id, family["family_id"], family["access_token"])
+    return {"devices": pairing_service.list_devices(child_id, family["access_token"])}
 
 
 @router.post("/devices/{device_id}/revoke")
@@ -63,7 +62,7 @@ async def revoke_child_device(
     device_id: str,
     family: Dict[str, Any] = Depends(get_parent_family),
 ):
-    revoked = pairing_service.revoke_device(device_id, family["family_id"])
+    revoked = pairing_service.revoke_device(device_id, family["access_token"])
     if not revoked:
         raise HTTPException(status_code=404, detail="Device not found in your family.")
     return {"revoked": True}
@@ -74,7 +73,7 @@ async def set_pin(
     req: SetParentPinRequest,
     family: Dict[str, Any] = Depends(get_parent_family),
 ):
-    pairing_service.set_parent_pin(family["user_id"], family["family_id"], req.pin)
+    pairing_service.set_parent_pin(family["user_id"], family["family_id"], req.pin, family["access_token"])
     return {"saved": True}
 
 
@@ -84,5 +83,5 @@ async def verify_pin(
     family: Dict[str, Any] = Depends(get_parent_family),
 ):
     """Verifies parent 4-digit PIN when exiting Kids Zone on shared devices."""
-    valid = pairing_service.verify_parent_pin(family["user_id"], family["family_id"], req.pin)
+    valid = pairing_service.verify_parent_pin(family["user_id"], family["family_id"], req.pin, family["access_token"])
     return PinVerificationResponse(valid=valid)

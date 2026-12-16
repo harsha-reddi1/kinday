@@ -3,7 +3,7 @@ from typing import Dict, Any
 from fastapi import APIRouter, UploadFile, File, Form, HTTPException, Depends, status
 
 from app.core.config import settings
-from app.core.deps import get_parent_family, get_supabase_admin
+from app.core.deps import get_parent_family, get_supabase_for_user
 from app.services.gemini_extractor import GeminiCircularExtractor
 from app.schemas.circular import CircularExtractionResponse
 
@@ -27,10 +27,9 @@ async def extract_circular_events(
             detail="Unsupported file format. Please upload a PDF or an image (JPEG, PNG, WebP).",
         )
 
-    sb = get_supabase_admin()
+    sb = get_supabase_for_user(family["access_token"])
     family_id = family["family_id"]
 
-    # Check monthly scan quota (only successful scans count)
     month_start = datetime.datetime.now(datetime.timezone.utc).replace(
         day=1, hour=0, minute=0, second=0, microsecond=0
     ).isoformat()
@@ -64,7 +63,6 @@ async def extract_circular_events(
             family_timezone=family_timezone or family["timezone"],
         )
 
-        # Log successful scan (zero raw file retention on server if inline, path records metadata only)
         scan_insert = sb.table("kd_circular_scans").insert({
             "family_id": family_id,
             "uploaded_by": family["user_id"],

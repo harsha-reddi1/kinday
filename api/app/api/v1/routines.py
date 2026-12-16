@@ -1,7 +1,7 @@
 from typing import Dict, Any
 from fastapi import APIRouter, Depends, HTTPException, status
 
-from app.core.deps import get_parent_family, get_supabase_admin, assert_child_in_family
+from app.core.deps import get_parent_family, get_supabase_for_user, assert_child_in_family
 from app.schemas.family import (
     CreateRoutineRequest,
     RejectCompletionRequest,
@@ -17,8 +17,8 @@ async def create_routine(
     req: CreateRoutineRequest,
     family: Dict[str, Any] = Depends(get_parent_family),
 ):
-    assert_child_in_family(req.child_id, family["family_id"])
-    sb = get_supabase_admin()
+    assert_child_in_family(req.child_id, family["family_id"], family["access_token"])
+    sb = get_supabase_for_user(family["access_token"])
     res = sb.table("kd_routines").insert({
         "child_id": req.child_id,
         "title": req.title.strip(),
@@ -36,11 +36,11 @@ async def delete_routine(
     routine_id: str,
     family: Dict[str, Any] = Depends(get_parent_family),
 ):
-    sb = get_supabase_admin()
+    sb = get_supabase_for_user(family["access_token"])
     existing = sb.table("kd_routines").select("id, child_id").eq("id", routine_id).limit(1).execute()
     if not existing.data:
         raise HTTPException(status_code=404, detail="Routine not found.")
-    assert_child_in_family(existing.data[0]["child_id"], family["family_id"])
+    assert_child_in_family(existing.data[0]["child_id"], family["family_id"], family["access_token"])
     sb.table("kd_routines").update({"is_active": False}).eq("id", routine_id).execute()
     return {"deleted": True}
 
@@ -50,11 +50,11 @@ async def approve_completion(
     completion_id: str,
     family: Dict[str, Any] = Depends(get_parent_family),
 ):
-    sb = get_supabase_admin()
+    sb = get_supabase_for_user(family["access_token"])
     comp = sb.table("kd_routine_completions").select("id, child_id").eq("id", completion_id).limit(1).execute()
     if not comp.data:
         raise HTTPException(status_code=404, detail="Completion not found.")
-    assert_child_in_family(comp.data[0]["child_id"], family["family_id"])
+    assert_child_in_family(comp.data[0]["child_id"], family["family_id"], family["access_token"])
 
     rpc_res = sb.rpc("kd_approve_routine_completion", {
         "p_completion_id": completion_id,
@@ -69,15 +69,14 @@ async def reject_completion(
     req: RejectCompletionRequest,
     family: Dict[str, Any] = Depends(get_parent_family),
 ):
-    sb = get_supabase_admin()
+    sb = get_supabase_for_user(family["access_token"])
     comp = sb.table("kd_routine_completions").select("id, child_id, star_credited").eq("id", completion_id).limit(1).execute()
     if not comp.data:
         raise HTTPException(status_code=404, detail="Completion not found.")
-    assert_child_in_family(comp.data[0]["child_id"], family["family_id"])
+    assert_child_in_family(comp.data[0]["child_id"], family["family_id"], family["access_token"])
     if comp.data[0].get("star_credited"):
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Cannot reject an already credited completion.")
 
-    # Delete completion for that day so routine returns to "to_do"
     sb.table("kd_routine_completions").delete().eq("id", completion_id).execute()
     return {"rejected": True, "reason": req.reason}
 
@@ -87,7 +86,7 @@ async def create_reward(
     req: CreateRewardRequest,
     family: Dict[str, Any] = Depends(get_parent_family),
 ):
-    sb = get_supabase_admin()
+    sb = get_supabase_for_user(family["access_token"])
     res = sb.table("kd_rewards").insert({
         "family_id": family["family_id"],
         "title": req.title.strip(),
@@ -102,8 +101,8 @@ async def redeem_reward(
     req: RedeemRewardRequest,
     family: Dict[str, Any] = Depends(get_parent_family),
 ):
-    assert_child_in_family(req.child_id, family["family_id"])
-    sb = get_supabase_admin()
+    assert_child_in_family(req.child_id, family["family_id"], family["access_token"])
+    sb = get_supabase_for_user(family["access_token"])
     reward_res = sb.table("kd_rewards").select("id, family_id").eq("id", reward_id).limit(1).execute()
     if not reward_res.data or reward_res.data[0]["family_id"] != family["family_id"]:
         raise HTTPException(status_code=404, detail="Reward not found.")

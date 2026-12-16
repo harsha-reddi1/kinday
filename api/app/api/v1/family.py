@@ -6,7 +6,7 @@ from app.core.config import settings
 from app.core.deps import (
     get_current_user,
     get_parent_family,
-    get_supabase_admin,
+    get_supabase_for_user,
     compute_age_band,
     assert_child_in_family,
 )
@@ -19,7 +19,7 @@ router = APIRouter(prefix="/family", tags=["Family & Onboarding"])
 @router.get("/me")
 async def get_family_workspace(family: Dict[str, Any] = Depends(get_parent_family)):
     """Returns the full authenticated Parent Hub workspace state."""
-    sb = get_supabase_admin()
+    sb = get_supabase_for_user(family["access_token"])
     family_id = family["family_id"]
 
     children_res = (
@@ -40,7 +40,6 @@ async def get_family_workspace(family: Dict[str, Any] = Depends(get_parent_famil
 
     for c in children_raw:
         cid = c["id"]
-        # Latest star balance
         bal_res = (
             sb.table("kd_star_ledger")
             .select("balance_after")
@@ -105,7 +104,6 @@ async def get_family_workspace(family: Dict[str, Any] = Depends(get_parent_famil
     cards_res = sb.table("kd_activity_cards").select("*").eq("is_curated", True).execute()
     templates_res = sb.table("kd_routine_templates").select("*").execute()
 
-    # Count circular scans used this UTC month
     month_start = datetime.datetime.now(datetime.timezone.utc).replace(
         day=1, hour=0, minute=0, second=0, microsecond=0
     ).isoformat()
@@ -150,38 +148,21 @@ async def setup_family(
     user: Dict[str, Any] = Depends(get_current_user),
 ):
     """Creates a family and parent membership on first onboarding."""
-    sb = get_supabase_admin()
-    existing = (
-        sb.table("kd_family_members")
-        .select("family_id")
-        .eq("user_id", user["id"])
-        .limit(1)
-        .execute()
-    )
-    if existing.data:
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail="Family already exists for this account.",
-        )
-
-    fam_res = sb.table("kd_families").insert({
-        "name": req.family_name.strip(),
-        "timezone": req.timezone,
-    }).execute()
-    if not fam_res.data:
-        raise HTTPException(status_code=500, detail="Failed to create family.")
-    family = fam_res.data[0]
-
+    sb = get_supabase_for_user(user["access_token"])
     pin_hash = hash_parent_pin(req.parent_pin) if req.parent_pin else None
-    sb.table("kd_family_members").insert({
-        "family_id": family["id"],
-        "user_id": user["id"],
-        "role": "parent",
-        "parent_pin_hash": pin_hash,
-        "consent_policy_version": req.consent_policy_version,
-    }).execute()
-
-    return {"family": family, "has_pin": bool(pin_hash)}
+    try:
+        res = sb.rpc("kd_create_family", {
+            "p_name": req.family_name.strip(),
+            "p_timezone": req.timezone,
+            "p_pin_hash": pin_hash,
+            "p_consent_version": req.consent_policy_version,
+        }).execute()
+        return res.data
+    except Exception as e:
+        msg = str(e)
+        if "already exists" in msg:
+            raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Family already exists for this account.")
+        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=msg)
 
 
 @router.post("/children")
@@ -197,7 +178,7 @@ async def add_child(
             detail="kinDay is designed for children aged 1 to 10.",
         )
 
-    sb = get_supabase_admin()
+    sb = get_supabase_for_user(family["access_token"])
     child_res = sb.table("kd_children").insert({
         "family_id": family["family_id"],
         "nickname": req.nickname.strip(),
@@ -209,7 +190,6 @@ async def add_child(
         raise HTTPException(status_code=500, detail="Could not create child profile.")
     child = child_res.data[0]
 
-    # Seed curated starter routines for kids 4-10 if requested
     if req.seed_templates and age_band in ("kid_4_to_6", "kid_7_to_10"):
         tpl_res = sb.table("kd_routine_templates").select("*").eq("age_band", age_band).execute()
         starter_rows = [
@@ -235,7 +215,7 @@ async def delete_child(
     family: Dict[str, Any] = Depends(get_parent_family),
 ):
     """Permanently deletes a child and all cascaded routines, stars, and journal entries."""
-    assert_child_in_family(child_id, family["family_id"])
-    sb = get_supabase_admin()
+    assert_child_in_family(child_id, family["family_id"], family["access_token"])
+    sb = get_supabase_for_user(family["access_token"])
     sb.table("kd_children").delete().eq("id", child_id).execute()
     return {"deleted": True, "child_id": child_id}
