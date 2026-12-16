@@ -29,36 +29,68 @@ import kotlinx.coroutines.delay
 
 enum class AgeMode { ALL, TODDLER_1_2, KIDS_3_6 }
 
-data class AudioCard(
+data class TeluguAudioCard(
     val id: String,
-    val label: String,
-    val spokenPhrase: String,
+    val teluguLabel: String,
+    val phoneticLabel: String,
+    val spokenTelugu: String,
+    val spokenPhonetic: String,
     val emoji: String,
     val pack: String,
     val bgColor: Color
 )
 
-private val AUDIO_CARDS = listOf(
-    AudioCard("cow", "Cow", "Cow! Moo!", "🐮", "Animals", Color(0xFFFFFBEB)),
-    AudioCard("duck", "Duck", "Duck! Quack quack!", "🦆", "Animals", Color(0xFFFEF9C3)),
-    AudioCard("lion", "Lion", "Lion! Roar!", "🦁", "Animals", Color(0xFFFFF7ED)),
-    AudioCard("cat", "Cat", "Cat! Meow!", "🐱", "Animals", Color(0xFFFFF1F2)),
-    AudioCard("dog", "Dog", "Dog! Woof woof!", "🐶", "Animals", Color(0xFFF0F9FF)),
-    AudioCard("sheep", "Sheep", "Sheep! Baa!", "🐑", "Animals", Color(0xFFECFDF5)),
-    AudioCard("mama", "Mama", "Ma-ma! Mama!", "👩", "Words", Color(0xFFFFF1F2)),
-    AudioCard("dada", "Dada", "Da-da! Dada!", "👨", "Words", Color(0xFFF0F9FF)),
-    AudioCard("ball", "Ball", "Ball! Bounce!", "⚽", "Words", Color(0xFFECFDF5)),
-    AudioCard("apple", "Apple", "Apple! Crunch!", "🍎", "Words", Color(0xFFFEF2F2)),
-    AudioCard("red", "Red", "Red!", "❤️", "Colors", Color(0xFFFEE2E2)),
-    AudioCard("blue", "Blue", "Blue!", "💙", "Colors", Color(0xFFDBEAFE)),
-    AudioCard("yellow", "Yellow", "Yellow!", "💛", "Colors", Color(0xFFFEF9C3)),
-    AudioCard("green", "Green", "Green!", "💚", "Colors", Color(0xFFD1FAE5))
+data class TeluguNumberItem(
+    val num: Int,
+    val glyph: String,
+    val telugu: String,
+    val phonetic: String
+)
+
+private val TELUGU_CARDS = listOf(
+    TeluguAudioCard("aavu", "ఆవు", "Aavu • Cow", "ఆవు! అంబా!", "Aa-vu! Am-baa!", "🐮", "జంతువులు", Color(0xFFFFFBEB)),
+    TeluguAudioCard("baathu", "బాతు", "Baathu • Duck", "బాతు! క్వాక్ క్వాక్!", "Baa-thu! Quack quack!", "🦆", "జంతువులు", Color(0xFFFEF9C3)),
+    TeluguAudioCard("simham", "సింహం", "Simham • Lion", "సింహం! రోర్!", "Sim-ham! Roar!", "🦁", "జంతువులు", Color(0xFFFFF7ED)),
+    TeluguAudioCard("pilli", "పిల్లి", "Pilli • Cat", "పిల్లి! మ్యావ్!", "Pil-li! Meow!", "🐱", "జంతువులు", Color(0xFFFFF1F2)),
+    TeluguAudioCard("kukka", "కుక్క", "Kukka • Dog", "కుక్క! భౌ భౌ!", "Kuk-ka! Bow bow!", "🐶", "జంతువులు", Color(0xFFF0F9FF)),
+    TeluguAudioCard("enugu", "ఏనుగు", "Enugu • Elephant", "ఏనుగు!", "Ae-nu-gu!", "🐘", "జంతువులు", Color(0xFFEEF2FF)),
+
+    TeluguAudioCard("amma", "అమ్మ", "Amma • Mama", "అమ్మ!", "Am-ma!", "👩", "మాటలు", Color(0xFFFFF1F2)),
+    TeluguAudioCard("naanna", "నాన్న", "Naanna • Dada", "నాన్న!", "Naan-na!", "👨", "మాటలు", Color(0xFFF0F9FF)),
+    TeluguAudioCard("paalu", "పాలు", "Paalu • Milk", "పాలు!", "Paa-lu!", "🥛", "మాటలు", Color(0xFFFAFAF9)),
+    TeluguAudioCard("banthi", "బంతి", "Banthi • Ball", "బంతి!", "Ban-thi!", "⚽", "మాటలు", Color(0xFFECFDF5)),
+    TeluguAudioCard("chandamaama", "చందమామ", "Chandamaama • Moon", "చందమామ!", "Chan-da-maa-ma!", "🌙", "మాటలు", Color(0xFFFEF9C3)),
+
+    TeluguAudioCard("a", "అ — అమ్మ", "A — Amma", "అ! అమ్మ!", "A! Am-ma!", "అ", "అచ్చులు", Color(0xFFFFF1F2)),
+    TeluguAudioCard("aa", "ఆ — ఆవు", "Aa — Aavu", "ఆ! ఆవు!", "Aa! Aa-vu!", "ఆ", "అచ్చులు", Color(0xFFFFFBEB)),
+    TeluguAudioCard("i", "ఇ — ఇల్లు", "I — Illu", "ఇ! ఇల్లు!", "I! Il-lu!", "ఇ", "అచ్చులు", Color(0xFFF0F9FF)),
+    TeluguAudioCard("ee", "ఈ — ఈగ", "Ee — Eega", "ఈ! ఈగ!", "Ee! Ee-ga!", "ఈ", "అచ్చులు", Color(0xFFF7FEE7)),
+    TeluguAudioCard("u", "ఉ — ఉడుత", "U — Udutha", "ఉ! ఉడుత!", "U! U-du-tha!", "ఉ", "అచ్చులు", Color(0xFFFFF7ED)),
+    TeluguAudioCard("oo", "ఊ — ఊయల", "Oo — Ooyala", "ఊ! ఊయల!", "Oo! Oo-ya-la!", "ఊ", "అచ్చులు", Color(0xFFFAF5FF)),
+
+    TeluguAudioCard("erupu", "ఎరుపు", "Erupu • Red", "ఎరుపు!", "E-ru-pu!", "❤️", "రంగులు", Color(0xFFFEE2E2)),
+    TeluguAudioCard("neelam", "నీలం", "Neelam • Blue", "నీలం!", "Nee-lam!", "💙", "రంగులు", Color(0xFFDBEAFE)),
+    TeluguAudioCard("pasupu", "పసుపు", "Pasupu • Yellow", "పసుపు!", "Pa-su-pu!", "💛", "రంగులు", Color(0xFFFEF9C3)),
+    TeluguAudioCard("aakupachha", "ఆకుపచ్చ", "Aakupachha • Green", "ఆకుపచ్చ!", "Aa-ku-pach-ha!", "💚", "రంగులు", Color(0xFFD1FAE5))
+)
+
+private val TELUGU_NUMBERS = listOf(
+    TeluguNumberItem(1, "౧", "ఒకటి", "O-ka-ti"),
+    TeluguNumberItem(2, "౨", "రెండు", "Ren-du"),
+    TeluguNumberItem(3, "౩", "మూడు", "Moo-du"),
+    TeluguNumberItem(4, "౪", "నాలుగు", "Naa-lu-gu"),
+    TeluguNumberItem(5, "౫", "అయిదు", "Ai-du"),
+    TeluguNumberItem(6, "౬", "ఆరు", "Aa-ru"),
+    TeluguNumberItem(7, "౭", "ఏడు", "Ae-du"),
+    TeluguNumberItem(8, "౮", "ఎనిమిది", "E-ni-mi-di"),
+    TeluguNumberItem(9, "౯", "తొమ్మిది", "Tom-mi-di"),
+    TeluguNumberItem(10, "౧౦", "పది", "Pa-di")
 )
 
 @Composable
 fun KidsPlayScreen(isTablet: Boolean) {
     val context = LocalContext.current
-    val prefs = remember { context.getSharedPreferences("kinday_kids_prefs", Context.MODE_PRIVATE) }
+    val prefs = remember { context.getSharedPreferences("kinday_telugu_prefs", Context.MODE_PRIVATE) }
     val audioTrainer = remember { AudioTrainer(context) }
 
     DisposableEffect(Unit) {
@@ -70,8 +102,9 @@ fun KidsPlayScreen(isTablet: Boolean) {
     }
     var slowSpeech by remember { mutableStateOf(prefs.getBoolean("slow_speech", true)) }
     var chimesEnabled by remember { mutableStateOf(prefs.getBoolean("chimes", true)) }
+    var showPhonetics by remember { mutableStateOf(prefs.getBoolean("phonetics", true)) }
     var dailyLimitMinutes by remember { mutableIntStateOf(prefs.getInt("limit_min", 15)) }
-    var parentPin by remember { mutableStateOf(prefs.getString("pin", "1234") ?: "1234") }
+    val parentPin by remember { mutableStateOf(prefs.getString("pin", "1234") ?: "1234") }
 
     var wordsHeard by remember { mutableIntStateOf(0) }
     var gamesWon by remember { mutableIntStateOf(0) }
@@ -80,7 +113,7 @@ fun KidsPlayScreen(isTablet: Boolean) {
     var activeSection by remember {
         mutableStateOf(if (ageMode == AgeMode.KIDS_3_6) "games" else "audio")
     }
-    var selectedPack by remember { mutableStateOf("Animals") }
+    var selectedPack by remember { mutableStateOf("జంతువులు") }
     var showSupervisionGate by remember { mutableStateOf(false) }
     var supervisionUnlocked by remember { mutableStateOf(false) }
 
@@ -106,12 +139,12 @@ fun KidsPlayScreen(isTablet: Boolean) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text("🐥", fontSize = 26.sp)
                     Column {
-                        Text("kinDay Kids", fontSize = 20.sp, fontWeight = FontWeight.Black, color = Color(0xFF1C1917))
+                        Text("kinDay తెలుగు Kids", fontSize = 20.sp, fontWeight = FontWeight.Black, color = Color(0xFF1C1917))
                         Text(
                             text = when (ageMode) {
-                                AgeMode.TODDLER_1_2 -> "1–2 Yrs Audio Training"
-                                AgeMode.KIDS_3_6 -> "Calm Kids Games"
-                                AgeMode.ALL -> "Audio Training & Calm Play"
+                                AgeMode.TODDLER_1_2 -> "1–2 ఏళ్ల తెలుగు మాటల శిక్షణ"
+                                AgeMode.KIDS_3_6 -> "తెలుగు ఆటలు & అంకెలు"
+                                AgeMode.ALL -> "1–2 ఏళ్ల మాటలు • పిల్లల ఆటలు"
                             },
                             fontSize = 11.sp,
                             color = Color(0xFF78716C)
@@ -124,12 +157,12 @@ fun KidsPlayScreen(isTablet: Boolean) {
                         FilterChip(
                             selected = activeSection == "audio",
                             onClick = { activeSection = "audio" },
-                            label = { Text("Audio (1–2)", fontWeight = FontWeight.Bold) }
+                            label = { Text("మాటలు", fontWeight = FontWeight.Bold) }
                         )
                         FilterChip(
                             selected = activeSection == "games",
                             onClick = { activeSection = "games" },
-                            label = { Text("Games (3–6)", fontWeight = FontWeight.Bold) }
+                            label = { Text("ఆటలు", fontWeight = FontWeight.Bold) }
                         )
                     }
                     IconButton(
@@ -158,20 +191,20 @@ fun KidsPlayScreen(isTablet: Boolean) {
                 ) {
                     Text("🌙", fontSize = 56.sp)
                     Spacer(Modifier.height(12.dp))
-                    Text("Time for a Break!", fontSize = 24.sp, fontWeight = FontWeight.Black)
-                    Text("Played $dailyLimitMinutes minutes today.", color = Color(0xFF78716C))
+                    Text("విశ్రాంతి సమయం!", fontSize = 24.sp, fontWeight = FontWeight.Black)
+                    Text("ఈరోజు $dailyLimitMinutes నిమిషాలు ఆడావు.", color = Color(0xFF78716C))
                     Spacer(Modifier.height(16.dp))
                     Button(onClick = {
                         supervisionUnlocked = false
                         showSupervisionGate = true
                     }) {
-                        Text("Grown-Up Unlock")
+                        Text("పెద్దల అన్‌లాక్")
                     }
                 }
             } else if (activeSection == "audio") {
                 Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        listOf("Animals", "Words", "Colors").forEach { pack ->
+                        listOf("జంతువులు", "మాటలు", "అచ్చులు", "రంగులు").forEach { pack ->
                             FilterChip(
                                 selected = selectedPack == pack,
                                 onClick = { selectedPack = pack },
@@ -180,7 +213,7 @@ fun KidsPlayScreen(isTablet: Boolean) {
                         }
                     }
 
-                    val cards = AUDIO_CARDS.filter { it.pack == selectedPack }
+                    val cards = TELUGU_CARDS.filter { it.pack == selectedPack }
                     LazyVerticalGrid(
                         columns = if (isTablet) GridCells.Fixed(4) else GridCells.Fixed(2),
                         verticalArrangement = Arrangement.spacedBy(14.dp),
@@ -190,10 +223,10 @@ fun KidsPlayScreen(isTablet: Boolean) {
                             Card(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .height(168.dp)
+                                    .height(176.dp)
                                     .clickable {
                                         audioTrainer.playTapChime(chimesEnabled)
-                                        audioTrainer.speak(card.spokenPhrase, slowSpeech)
+                                        audioTrainer.speakTelugu(card.spokenTelugu, card.spokenPhonetic, slowSpeech)
                                         wordsHeard += 1
                                     },
                                 shape = RoundedCornerShape(26.dp),
@@ -205,12 +238,20 @@ fun KidsPlayScreen(isTablet: Boolean) {
                                     verticalArrangement = Arrangement.Center,
                                     horizontalAlignment = Alignment.CenterHorizontally
                                 ) {
-                                    Text(card.emoji, fontSize = 54.sp)
+                                    Text(
+                                        text = card.emoji,
+                                        fontSize = 52.sp,
+                                        fontWeight = FontWeight.Black,
+                                        color = Color(0xFFC2410C)
+                                    )
                                     Spacer(Modifier.height(6.dp))
-                                    Text(card.label, fontSize = 20.sp, fontWeight = FontWeight.Black, color = Color(0xFF1C1917))
+                                    Text(card.teluguLabel, fontSize = 19.sp, fontWeight = FontWeight.Black, color = Color(0xFF1C1917))
+                                    if (showPhonetics) {
+                                        Text(card.phoneticLabel, fontSize = 11.sp, color = Color(0xFF78716C), fontWeight = FontWeight.Bold)
+                                    }
                                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                                        Icon(Icons.Default.VolumeUp, contentDescription = null, modifier = Modifier.size(14.dp), tint = Color(0xFF78716C))
-                                        Text("Tap", fontSize = 11.sp, color = Color(0xFF78716C), fontWeight = FontWeight.Bold)
+                                        Icon(Icons.Default.VolumeUp, contentDescription = null, modifier = Modifier.size(13.dp), tint = Color(0xFF78716C))
+                                        Text("నొక్కండి", fontSize = 10.sp, color = Color(0xFF78716C))
                                     }
                                 }
                             }
@@ -218,7 +259,6 @@ fun KidsPlayScreen(isTablet: Boolean) {
                     }
                 }
             } else {
-                // Calm Counting 1-10 Game for Kids
                 var counted by remember { mutableIntStateOf(0) }
                 Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                     Row(
@@ -227,14 +267,14 @@ fun KidsPlayScreen(isTablet: Boolean) {
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = if (counted == 10) "🌟 Counted 1 to 10!" else "Tap each star in order ($counted / 10)",
+                            text = if (counted == 10) "🌟 శభాష్! పది వరకు లెక్కించావు!" else "వరుసగా నొక్కండి ($counted / 10)",
                             fontSize = 16.sp,
                             fontWeight = FontWeight.Bold
                         )
                         FilledTonalButton(onClick = { counted = 0 }) {
                             Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(16.dp))
                             Spacer(Modifier.width(6.dp))
-                            Text("Reset")
+                            Text("మళ్ళీ")
                         }
                     }
 
@@ -243,25 +283,25 @@ fun KidsPlayScreen(isTablet: Boolean) {
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                         horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        items((1..10).toList()) { num ->
-                            val isDone = num <= counted
+                        items(TELUGU_NUMBERS, key = { it.num }) { item ->
+                            val isDone = item.num <= counted
                             Card(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .height(120.dp)
+                                    .height(130.dp)
                                     .border(
                                         width = 2.dp,
                                         color = if (isDone) Color(0xFF10B981) else Color(0xFFFDE68A),
                                         shape = RoundedCornerShape(24.dp)
                                     )
                                     .clickable {
-                                        if (num == counted + 1) {
-                                            counted = num
+                                        if (item.num == counted + 1) {
+                                            counted = item.num
                                             audioTrainer.playTapChime(chimesEnabled)
-                                            audioTrainer.speak(num.toString(), slowSpeech)
-                                            if (num == 10) {
+                                            audioTrainer.speakTelugu(item.telugu, item.phonetic, slowSpeech)
+                                            if (item.num == 10) {
                                                 audioTrainer.playSuccessChime(chimesEnabled)
-                                                audioTrainer.speak("Hooray! Ten stars!", slowSpeech)
+                                                audioTrainer.speakTelugu("శభాష్! పది!", "Shabash! Padi!", slowSpeech)
                                                 gamesWon += 1
                                             }
                                         }
@@ -276,8 +316,12 @@ fun KidsPlayScreen(isTablet: Boolean) {
                                     verticalArrangement = Arrangement.Center,
                                     horizontalAlignment = Alignment.CenterHorizontally
                                 ) {
-                                    Text(if (isDone) "🌟" else "⭐", fontSize = 30.sp)
-                                    Text("$num", fontSize = 26.sp, fontWeight = FontWeight.Black)
+                                    Text(if (isDone) "🌟" else "⭐", fontSize = 26.sp)
+                                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.Bottom) {
+                                        Text("${item.num}", fontSize = 24.sp, fontWeight = FontWeight.Black)
+                                        Text(item.glyph, fontSize = 20.sp, fontWeight = FontWeight.Black, color = Color(0xFFEA580C))
+                                    }
+                                    Text(item.telugu, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold)
                                 }
                             }
                         }
@@ -287,14 +331,13 @@ fun KidsPlayScreen(isTablet: Boolean) {
         }
     }
 
-    // PIN-Locked Grown-Up Supervision Dialog
     if (showSupervisionGate) {
         var pinInput by remember { mutableStateOf("") }
         var pinError by remember { mutableStateOf(false) }
 
         AlertDialog(
             onDismissRequest = { showSupervisionGate = false },
-            title = { Text(if (supervisionUnlocked) "Parent Supervision" else "Grown-Up PIN") },
+            title = { Text(if (supervisionUnlocked) "పెద్దల పర్యవేక్షణ (Supervision)" else "Grown-Up PIN") },
             text = {
                 if (!supervisionUnlocked) {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -308,9 +351,13 @@ fun KidsPlayScreen(isTablet: Boolean) {
                         if (pinError) Text("Incorrect PIN", color = MaterialTheme.colorScheme.error)
                     }
                 } else {
-                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Text("Today: $wordsHeard words heard • $gamesWon games won • ${secondsPlayed / 60}m", fontWeight = FontWeight.Bold)
-                        Text("Age Mode", fontWeight = FontWeight.SemiBold)
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text("Today: $wordsHeard Telugu words • $gamesWon games • ${secondsPlayed / 60}m", fontWeight = FontWeight.Bold)
+                        Text(
+                            text = if (audioTrainer.hasNativeTeluguVoice) "Native Telugu TTS (te-IN) active ✓" else "Phonetic Telugu fallback active",
+                            fontSize = 12.sp,
+                            color = Color(0xFF78716C)
+                        )
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             listOf(AgeMode.TODDLER_1_2 to "1–2 yrs", AgeMode.KIDS_3_6 to "3–6 yrs", AgeMode.ALL to "All").forEach { (mode, label) ->
                                 FilterChip(
@@ -330,6 +377,13 @@ fun KidsPlayScreen(isTablet: Boolean) {
                             Switch(checked = slowSpeech, onCheckedChange = {
                                 slowSpeech = it
                                 prefs.edit().putBoolean("slow_speech", it).apply()
+                            })
+                        }
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
+                            Text("Show phonetic hints")
+                            Switch(checked = showPhonetics, onCheckedChange = {
+                                showPhonetics = it
+                                prefs.edit().putBoolean("phonetics", it).apply()
                             })
                         }
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {

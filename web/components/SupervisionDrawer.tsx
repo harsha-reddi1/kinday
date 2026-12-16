@@ -1,8 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Lock, X, ShieldCheck, Clock, Volume2, RotateCcw } from "lucide-react";
 import { PlayStats, SupervisionSettings } from "@/lib/content";
+import { findTeluguVoice } from "@/lib/audio";
 
 interface SupervisionDrawerProps {
   open: boolean;
@@ -26,6 +27,13 @@ export default function SupervisionDrawer({
   const [pinError, setPinError] = useState(false);
   const [newPin, setNewPin] = useState("");
   const [pinSavedMsg, setPinSavedMsg] = useState(false);
+  const [hasNativeTeluguVoice, setHasNativeTeluguVoice] = useState(false);
+
+  useEffect(() => {
+    if (open) {
+      setHasNativeTeluguVoice(Boolean(findTeluguVoice()));
+    }
+  }, [open]);
 
   if (!open) return null;
 
@@ -61,8 +69,10 @@ export default function SupervisionDrawer({
           <div className="w-12 h-12 bg-amber-100 rounded-2xl flex items-center justify-center mx-auto text-amber-700">
             <Lock className="w-6 h-6" />
           </div>
-          <h2 className="text-xl font-black text-stone-900">Grown-Up Supervision</h2>
-          <p className="text-xs text-stone-500">Enter your 4-digit PIN (default: 1234) to adjust age mode, screen time, and sound.</p>
+          <h2 className="text-xl font-black text-stone-900">పెద్దల పర్యవేక్షణ • Grown-Up Gate</h2>
+          <p className="text-xs text-stone-500">
+            Enter 4-digit PIN (default: 1234) to adjust age mode, screen time, and Telugu audio settings.
+          </p>
 
           <form onSubmit={handleUnlock} className="space-y-4">
             <input
@@ -95,7 +105,7 @@ export default function SupervisionDrawer({
         <div className="flex items-center justify-between border-b border-stone-100 pb-4">
           <div className="flex items-center gap-2.5">
             <ShieldCheck className="w-6 h-6 text-orange-600" />
-            <h2 className="text-lg font-black text-stone-900">Parent Supervision</h2>
+            <h2 className="text-lg font-black text-stone-900">Parent Supervision (తెలుగు)</h2>
           </div>
           <button onClick={handleClose} className="p-2 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-600">
             <X className="w-5 h-5" />
@@ -108,7 +118,7 @@ export default function SupervisionDrawer({
           <div className="grid grid-cols-3 gap-2 text-center pt-1">
             <div className="bg-white rounded-xl p-2.5 border border-amber-100">
               <p className="text-xl font-black text-stone-900">{stats.audioTaps}</p>
-              <p className="text-[11px] text-stone-500">Words Heard</p>
+              <p className="text-[11px] text-stone-500">Telugu Words</p>
             </div>
             <div className="bg-white rounded-xl p-2.5 border border-amber-100">
               <p className="text-xl font-black text-stone-900">{stats.quizMatches + stats.gamesFinished}</p>
@@ -126,9 +136,9 @@ export default function SupervisionDrawer({
           <label className="text-xs font-bold uppercase tracking-wider text-stone-500">Child Age Mode</label>
           <div className="space-y-2">
             {[
-              { id: "toddler_1_2", title: "1–2 Years (Audio Training Only)", desc: "Tap & Hear + Listen & Find cards only" },
-              { id: "kids_3_6", title: "3–6 Years (Calm Games Only)", desc: "Memory Pairs, Shapes & Colors, Counting" },
-              { id: "all", title: "All Activities", desc: "Show both Audio Training and Kids Games" },
+              { id: "toddler_1_2", title: "1–2 Years (Telugu Audio Training Only)", desc: "Tap & Hear + Listen & Find Telugu cards" },
+              { id: "kids_3_6", title: "3–6 Years (Telugu Games Only)", desc: "Memory Pairs, Shapes, Telugu Counting 1–10" },
+              { id: "all", title: "All Activities (1–6 yrs)", desc: "Show both Telugu Audio Training and Games" },
             ].map((opt) => (
               <button
                 key={opt.id}
@@ -176,17 +186,34 @@ export default function SupervisionDrawer({
           </div>
         </section>
 
-        {/* Voice & Chimes */}
+        {/* Telugu Voice & Hints */}
         <section className="space-y-3">
           <label className="text-xs font-bold uppercase tracking-wider text-stone-500 flex items-center gap-1.5">
-            <Volume2 className="w-3.5 h-3.5" /> Audio Training Controls
+            <Volume2 className="w-3.5 h-3.5" /> Telugu Voice &amp; Display
           </label>
+          <div className="p-3 rounded-2xl bg-stone-50 border border-stone-200 text-xs text-stone-600">
+            Device voice status:{" "}
+            <strong className="text-stone-900">
+              {hasNativeTeluguVoice
+                ? "Native Telugu (te-IN) voice detected ✓"
+                : "Using Phonetic Telugu voice (install Telugu TTS on device for native accent)"}
+            </strong>
+          </div>
           <label className="flex items-center justify-between p-3 rounded-2xl border border-stone-200 cursor-pointer">
             <span className="text-sm font-semibold text-stone-800">Slow, clear toddler voice (1–2 yrs)</span>
             <input
               type="checkbox"
               checked={settings.slowSpeech}
               onChange={(e) => onUpdateSettings({ ...settings, slowSpeech: e.target.checked })}
+              className="accent-orange-600 w-4 h-4"
+            />
+          </label>
+          <label className="flex items-center justify-between p-3 rounded-2xl border border-stone-200 cursor-pointer">
+            <span className="text-sm font-semibold text-stone-800">Show phonetic &amp; English hints (Aavu • Cow)</span>
+            <input
+              type="checkbox"
+              checked={settings.showPhoneticHints}
+              onChange={(e) => onUpdateSettings({ ...settings, showPhoneticHints: e.target.checked })}
               className="accent-orange-600 w-4 h-4"
             />
           </label>

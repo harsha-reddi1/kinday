@@ -3,15 +3,24 @@
 import { useState, useEffect, useCallback } from "react";
 import confetti from "canvas-confetti";
 import { RotateCcw, Volume2, Sparkles } from "lucide-react";
-import { playCelebrationChord, playCountNote, playGentleNudge, playTapPop, speakPhrase } from "@/lib/audio";
+import { TELUGU_NUMBERS } from "@/lib/content";
+import {
+  playCelebrationChord,
+  playCountNote,
+  playGentleNudge,
+  playTapPop,
+  speakTelugu,
+} from "@/lib/audio";
 
 interface KidsGamesViewProps {
   slowSpeech: boolean;
   chimesEnabled: boolean;
+  showPhoneticHints: boolean;
+  forcePhonetic: boolean;
   onGameComplete: () => void;
 }
 
-const MEMORY_EMOJIS = ["🦁", "🐼", "🦊", "🐸", "🍓", "🦋"];
+const MEMORY_EMOJIS = ["🦁", "🐮", "🥭", "🌺", "🦚", "🐘"];
 
 interface MemoryCard {
   uid: number;
@@ -21,22 +30,24 @@ interface MemoryCard {
 }
 
 const SHAPE_OPTIONS = [
-  { id: "red-circle", label: "Red Circle", color: "#EF4444", shape: "circle" },
-  { id: "blue-star", label: "Blue Star", color: "#3B82F6", shape: "star" },
-  { id: "green-square", label: "Green Square", color: "#10B981", shape: "square" },
-  { id: "yellow-triangle", label: "Yellow Triangle", color: "#F59E0B", shape: "triangle" },
-  { id: "purple-heart", label: "Purple Heart", color: "#A855F7", shape: "heart" },
-  { id: "orange-circle", label: "Orange Circle", color: "#F97316", shape: "circle" },
+  { id: "erupu-vrutham", telugu: "ఎరుపు వృత్తం", phonetic: "Erupu Vrutham (Red Circle)", color: "#EF4444", shape: "circle" },
+  { id: "neelam-nakshathram", telugu: "నీలం నక్షత్రం", phonetic: "Neelam Nakshathram (Blue Star)", color: "#3B82F6", shape: "star" },
+  { id: "aakupachha-chathurasram", telugu: "ఆకుపచ్చ చతురస్రం", phonetic: "Green Square", color: "#10B981", shape: "square" },
+  { id: "pasupu-tribhujam", telugu: "పసుపు త్రిభుజం", phonetic: "Pasupu Tribhujam (Yellow Triangle)", color: "#F59E0B", shape: "triangle" },
+  { id: "oodaa-hrudayam", telugu: "ఊదా హృదయం", phonetic: "Oodaa Hrudayam (Purple Heart)", color: "#A855F7", shape: "heart" },
+  { id: "naaranja-vrutham", telugu: "నారింజ వృత్తం", phonetic: "Naaranja Vrutham (Orange Circle)", color: "#F97316", shape: "circle" },
 ];
 
 export default function KidsGamesView({
   slowSpeech,
   chimesEnabled,
+  showPhoneticHints,
+  forcePhonetic,
   onGameComplete,
 }: KidsGamesViewProps) {
   const [activeGame, setActiveGame] = useState<"memory" | "shapes" | "counting">("memory");
 
-  // --- Game 1: Memory Pairs ---
+  // --- Game 1: జతలు కలుపుదాం (Memory Pairs) ---
   const [cards, setCards] = useState<MemoryCard[]>([]);
   const [flippedIds, setFlippedIds] = useState<number[]>([]);
   const [memoryWon, setMemoryWon] = useState(false);
@@ -81,7 +92,7 @@ export default function KidsGamesView({
               setMemoryWon(true);
               playCelebrationChord(chimesEnabled);
               confetti({ particleCount: 90, spread: 80, origin: { y: 0.6 } });
-              speakPhrase("Great job! You found every pair!", slowSpeech);
+              speakTelugu("భలే! అన్నీ కలిపావు!", "Bhaley! Great job!", slowSpeech, forcePhonetic);
               onGameComplete();
             } else {
               playCelebrationChord(chimesEnabled);
@@ -101,19 +112,19 @@ export default function KidsGamesView({
     }
   };
 
-  // --- Game 2: Shape & Color Match ---
+  // --- Game 2: ఆకారాలు & రంగులు (Shapes & Colors) ---
   const [shapeChoices, setShapeChoices] = useState(SHAPE_OPTIONS.slice(0, 4));
   const [shapeTarget, setShapeTarget] = useState(SHAPE_OPTIONS[0]);
-  const [shapeMessage, setShapeMessage] = useState("Find the shape!");
+  const [shapeMessage, setShapeMessage] = useState("ఆకారాన్ని కనిపెట్టండి!");
 
   const startShapeRound = useCallback(() => {
     const shuffled = [...SHAPE_OPTIONS].sort(() => Math.random() - 0.5).slice(0, 4);
     const pick = shuffled[Math.floor(Math.random() * shuffled.length)];
     setShapeChoices(shuffled);
     setShapeTarget(pick);
-    setShapeMessage(`Find the ${pick.label}!`);
-    speakPhrase(`Find the ${pick.label}`, slowSpeech);
-  }, [slowSpeech]);
+    setShapeMessage(`${pick.telugu} ఎక్కడ ఉంది?`);
+    speakTelugu(`${pick.telugu} ఎక్కడ ఉంది?`, `Find ${pick.phonetic}`, slowSpeech, forcePhonetic);
+  }, [slowSpeech, forcePhonetic]);
 
   useEffect(() => {
     if (activeGame === "shapes") {
@@ -125,37 +136,48 @@ export default function KidsGamesView({
     if (item.id === shapeTarget.id) {
       playCelebrationChord(chimesEnabled);
       confetti({ particleCount: 60, spread: 65, origin: { y: 0.6 } });
-      setShapeMessage(`Awesome! ${item.label}!`);
-      speakPhrase(`Awesome! ${item.label}!`, slowSpeech);
+      setShapeMessage(`భలే! ${item.telugu}!`);
+      speakTelugu(`భలే! ${item.telugu}!`, `Bhaley! ${item.phonetic}`, slowSpeech, forcePhonetic);
       onGameComplete();
-      setTimeout(startShapeRound, 1400);
+      setTimeout(startShapeRound, 1500);
     } else {
       playGentleNudge(chimesEnabled);
-      setShapeMessage(`That's ${item.label}. Try ${shapeTarget.label}!`);
-      speakPhrase(`That is ${item.label}. Find the ${shapeTarget.label}`, slowSpeech);
+      setShapeMessage(`అది ${item.telugu}. ${shapeTarget.telugu} వెతుకుదాం!`);
+      speakTelugu(
+        `అది ${item.telugu}. ${shapeTarget.telugu} ఎక్కడ ఉంది?`,
+        `That is ${item.phonetic}. Find ${shapeTarget.phonetic}`,
+        slowSpeech,
+        forcePhonetic
+      );
     }
   };
 
-  // --- Game 3: Calm Counting 1 to 10 ---
+  // --- Game 3: తెలుగు అంకెలు 1–10 (Telugu Counting) ---
   const [countedUpTo, setCountedUpTo] = useState(0);
-  const NUMBER_WORDS = ["One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten"];
 
   const handleCountTap = (numIndex: number) => {
     const num = numIndex + 1;
     if (num <= countedUpTo) return;
     if (num !== countedUpTo + 1) {
-      speakPhrase(`Tap number ${countedUpTo + 1} next!`, slowSpeech);
+      const expected = TELUGU_NUMBERS[countedUpTo];
+      speakTelugu(
+        `${expected.telugu} నొక్కండి!`,
+        `Tap ${expected.phonetic} next!`,
+        slowSpeech,
+        forcePhonetic
+      );
       playGentleNudge(chimesEnabled);
       return;
     }
+    const item = TELUGU_NUMBERS[numIndex];
     setCountedUpTo(num);
     playCountNote(numIndex, chimesEnabled);
-    speakPhrase(NUMBER_WORDS[numIndex], slowSpeech);
+    speakTelugu(item.telugu, item.phonetic, slowSpeech, forcePhonetic);
     if (num === 10) {
       setTimeout(() => {
         playCelebrationChord(chimesEnabled);
         confetti({ particleCount: 90, spread: 75, origin: { y: 0.6 } });
-        speakPhrase("Hooray! You counted to ten!", slowSpeech);
+        speakTelugu("శభాష్! పది వరకు లెక్కించావు!", "Shabash! Counted to ten!", slowSpeech, forcePhonetic);
         onGameComplete();
       }, 450);
     }
@@ -188,12 +210,11 @@ export default function KidsGamesView({
 
   return (
     <div className="space-y-6">
-      {/* Game Selector */}
       <div className="flex flex-wrap items-center gap-2">
         {[
-          { id: "memory", label: "Memory Pairs", emoji: "🃏" },
-          { id: "shapes", label: "Shapes & Colors", emoji: "🔷" },
-          { id: "counting", label: "Count 1–10", emoji: "⭐" },
+          { id: "memory", label: "జతలు కలుపుదాం", hint: "Memory", emoji: "🃏" },
+          { id: "shapes", label: "ఆకారాలు & రంగులు", hint: "Shapes", emoji: "🔷" },
+          { id: "counting", label: "తెలుగు అంకెలు (1–10)", hint: "Counting", emoji: "⭐" },
         ].map((g) => (
           <button
             key={g.id}
@@ -206,6 +227,7 @@ export default function KidsGamesView({
           >
             <span>{g.emoji}</span>
             <span>{g.label}</span>
+            {showPhoneticHints && <span className="text-[11px] opacity-70">({g.hint})</span>}
           </button>
         ))}
       </div>
@@ -215,13 +237,13 @@ export default function KidsGamesView({
         <div className="space-y-4">
           <div className="flex items-center justify-between bg-white border border-stone-200 rounded-2xl p-4">
             <p className="text-sm font-bold text-stone-800">
-              {memoryWon ? "🎉 All pairs matched!" : "Tap two cards to find matching animal & fruit pairs"}
+              {memoryWon ? "🎉 భలే! అన్ని జతలు కలిపావు!" : "ఒకేలా ఉండే రెండు బొమ్మలను తెరవండి"}
             </p>
             <button
               onClick={resetMemoryGame}
               className="px-3.5 py-2 bg-stone-100 hover:bg-stone-200 rounded-xl text-xs font-bold text-stone-700 flex items-center gap-1.5"
             >
-              <RotateCcw className="w-3.5 h-3.5" /> Play Again
+              <RotateCcw className="w-3.5 h-3.5" /> మళ్ళీ ఆడుదాం
             </button>
           </div>
 
@@ -241,9 +263,7 @@ export default function KidsGamesView({
                   }`}
                   style={{ minHeight: "120px" }}
                 >
-                  <span className="text-5xl sm:text-6xl">
-                    {revealed ? card.emoji : "✨"}
-                  </span>
+                  <span className="text-5xl sm:text-6xl">{revealed ? card.emoji : "✨"}</span>
                 </button>
               );
             })}
@@ -260,10 +280,17 @@ export default function KidsGamesView({
               <p className="text-lg sm:text-xl font-black text-stone-900">{shapeMessage}</p>
             </div>
             <button
-              onClick={() => speakPhrase(`Find the ${shapeTarget.label}`, slowSpeech)}
+              onClick={() =>
+                speakTelugu(
+                  `${shapeTarget.telugu} ఎక్కడ ఉంది?`,
+                  `Find ${shapeTarget.phonetic}`,
+                  slowSpeech,
+                  forcePhonetic
+                )
+              }
               className="px-4 py-2.5 bg-sky-100 hover:bg-sky-200 text-sky-900 font-bold text-xs rounded-2xl flex items-center gap-1.5"
             >
-              <Volume2 className="w-4 h-4" /> Say Again
+              <Volume2 className="w-4 h-4" /> మళ్ళీ వినండి
             </button>
           </div>
 
@@ -278,50 +305,59 @@ export default function KidsGamesView({
                 <svg viewBox="0 0 100 100" className="w-24 h-24 sm:w-28 sm:h-28">
                   {renderSvgShape(item.shape, item.color)}
                 </svg>
-                <span className="text-sm font-bold text-stone-700">{item.label}</span>
+                <span className="text-base font-black text-stone-800">{item.telugu}</span>
+                {showPhoneticHints && (
+                  <span className="text-[11px] font-semibold text-stone-500">{item.phonetic}</span>
+                )}
               </button>
             ))}
           </div>
         </div>
       )}
 
-      {/* GAME 3: CALM COUNTING */}
+      {/* GAME 3: TELUGU COUNTING 1-10 */}
       {activeGame === "counting" && (
         <div className="space-y-4">
           <div className="flex items-center justify-between bg-white border border-stone-200 rounded-2xl p-4">
             <p className="text-sm font-bold text-stone-800">
               {countedUpTo === 10
-                ? "🌟 You counted from 1 to 10!"
-                : `Tap the next star in order! (${countedUpTo} / 10)`}
+                ? "🌟 శభాష్! ఒకటి నుండి పది వరకు లెక్కించావు!"
+                : `వరుసగా నొక్కండి: ${countedUpTo} / 10`}
             </p>
             <button
               onClick={() => setCountedUpTo(0)}
               className="px-3.5 py-2 bg-stone-100 hover:bg-stone-200 rounded-xl text-xs font-bold text-stone-700 flex items-center gap-1.5"
             >
-              <RotateCcw className="w-3.5 h-3.5" /> Start Over
+              <RotateCcw className="w-3.5 h-3.5" /> మళ్ళీ
             </button>
           </div>
 
           <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 sm:gap-4">
-            {Array.from({ length: 10 }, (_, idx) => {
-              const num = idx + 1;
-              const done = num <= countedUpTo;
-              const isNext = num === countedUpTo + 1;
+            {TELUGU_NUMBERS.map((item, idx) => {
+              const done = item.num <= countedUpTo;
+              const isNext = item.num === countedUpTo + 1;
               return (
                 <button
-                  key={num}
+                  key={item.num}
                   onClick={() => handleCountTap(idx)}
-                  className={`rounded-3xl border-4 p-5 flex flex-col items-center justify-center gap-1 transition-all active:scale-95 ${
+                  className={`rounded-3xl border-4 p-4 flex flex-col items-center justify-center gap-1 transition-all active:scale-95 ${
                     done
                       ? "bg-emerald-50 border-emerald-400"
                       : isNext
                         ? "bg-amber-100 border-amber-400 shadow-md animate-pulse"
                         : "bg-white border-stone-200"
                   }`}
-                  style={{ minHeight: "120px" }}
+                  style={{ minHeight: "132px" }}
                 >
-                  <span className="text-3xl">{done ? "🌟" : "⭐"}</span>
-                  <span className="text-3xl font-black text-stone-900">{num}</span>
+                  <span className="text-2xl">{done ? "🌟" : "⭐"}</span>
+                  <div className="flex items-baseline gap-2">
+                    <span className="text-3xl font-black text-stone-900">{item.num}</span>
+                    <span className="text-xl font-black text-orange-600">{item.glyph}</span>
+                  </div>
+                  <span className="text-base font-extrabold text-stone-800">{item.telugu}</span>
+                  {showPhoneticHints && (
+                    <span className="text-[11px] font-semibold text-stone-500">{item.phonetic}</span>
+                  )}
                 </button>
               );
             })}

@@ -16,7 +16,7 @@ import {
   todayIso,
 } from "@/lib/content";
 
-export default function KinDayKidsHome() {
+export default function KinDayTeluguKidsHome() {
   const [settings, setSettings] = useState<SupervisionSettings>(DEFAULT_SETTINGS);
   const [stats, setStats] = useState<PlayStats>({
     date: todayIso(),
@@ -28,7 +28,6 @@ export default function KinDayKidsHome() {
   const [activeSection, setActiveSection] = useState<"audio" | "games">("audio");
   const [supervisionOpen, setSupervisionOpen] = useState(false);
 
-  // Hydrate persisted supervision settings & stats
   useEffect(() => {
     const loadedSettings = loadSupervisionSettings();
     setSettings(loadedSettings);
@@ -40,7 +39,6 @@ export default function KinDayKidsHome() {
     }
   }, []);
 
-  // Screen-time tracker (ticks every 5 seconds while open)
   useEffect(() => {
     const id = setInterval(() => {
       setStats((prev) => {
@@ -69,10 +67,11 @@ export default function KinDayKidsHome() {
 
   const isTimeUp =
     settings.dailyLimitMinutes > 0 && stats.secondsPlayed >= settings.dailyLimitMinutes * 60;
+  const forcePhonetic = settings.voicePreference === "phonetic";
 
   return (
     <div className="min-h-screen bg-amber-50/50 text-stone-900 flex flex-col">
-      {/* Kids-First Top Bar */}
+      {/* Telugu Kids Top Bar */}
       <header className="bg-white/90 backdrop-blur border-b border-amber-200/70 px-4 sm:px-8 py-3.5 flex flex-wrap items-center justify-between gap-3 sticky top-0 z-20">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-2xl bg-amber-300 flex items-center justify-center text-xl shadow-sm">
@@ -80,14 +79,14 @@ export default function KinDayKidsHome() {
           </div>
           <div>
             <h1 className="text-xl font-black tracking-tight text-stone-900">
-              kin<span className="text-orange-600">Day</span> Kids
+              kin<span className="text-orange-600">Day</span> తెలుగు Kids
             </h1>
             <p className="text-[11px] font-semibold text-stone-500">
               {settings.ageMode === "toddler_1_2"
-                ? "1–2 Yrs Audio Training"
+                ? "1–2 ఏళ్ల తెలుగు మాటల శిక్షణ"
                 : settings.ageMode === "kids_3_6"
-                  ? "Calm Kids Games"
-                  : "Audio Training & Calm Play"}
+                  ? "తెలుగు ఆటలు & అంకెలు"
+                  : "1–2 ఏళ్ల తెలుగు మాటలు • పిల్లల ఆటలు"}
             </p>
           </div>
         </div>
@@ -104,7 +103,7 @@ export default function KinDayKidsHome() {
                 }`}
               >
                 <Volume2 className="w-4 h-4 text-orange-600" />
-                <span>Audio (1–2 yrs)</span>
+                <span>తెలుగు మాటలు (1–2)</span>
               </button>
               <button
                 onClick={() => setActiveSection("games")}
@@ -115,45 +114,45 @@ export default function KinDayKidsHome() {
                 }`}
               >
                 <Gamepad2 className="w-4 h-4 text-sky-600" />
-                <span>Games (3–6 yrs)</span>
+                <span>ఆటలు (3–6)</span>
               </button>
             </div>
           )}
 
-          {/* Discreet Grown-Up Supervision Gate */}
           <button
             onClick={() => setSupervisionOpen(true)}
             className="px-3 py-2 bg-stone-100 hover:bg-stone-200 rounded-2xl border border-stone-200 text-stone-600 text-xs font-bold flex items-center gap-1.5"
             title="Parent Supervision (PIN locked)"
           >
             <Lock className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">Grown-Up</span>
+            <span className="hidden sm:inline">పెద్దలు</span>
           </button>
         </div>
       </header>
 
-      {/* Main Play Space or Screen-Time Rest Screen */}
       <main className="flex-1 max-w-6xl w-full mx-auto p-4 sm:p-8">
         {isTimeUp ? (
           <div className="bg-white border-2 border-amber-200 rounded-3xl max-w-md mx-auto my-12 p-8 text-center space-y-4 shadow-sm">
             <div className="w-16 h-16 bg-indigo-100 rounded-3xl flex items-center justify-center mx-auto text-indigo-600">
               <Moon className="w-8 h-8" />
             </div>
-            <h2 className="text-2xl font-black text-stone-900">Time for a Break!</h2>
+            <h2 className="text-2xl font-black text-stone-900">విశ్రాంతి సమయం!</h2>
             <p className="text-sm text-stone-600">
-              You played for {settings.dailyLimitMinutes} minutes today. Time to stretch and play offline!
+              ఈరోజు {settings.dailyLimitMinutes} నిమిషాలు ఆడావు. ఇప్పుడు కాసేపు ఆఫ్‌లైన్‌లో ఆడుకుందాం!
             </p>
             <button
               onClick={() => setSupervisionOpen(true)}
               className="px-5 py-2.5 bg-stone-900 text-white rounded-2xl text-xs font-bold inline-flex items-center gap-1.5"
             >
-              <Lock className="w-3.5 h-3.5" /> Grown-Up Unlock
+              <Lock className="w-3.5 h-3.5" /> పెద్దల అన్‌లాక్
             </button>
           </div>
         ) : activeSection === "audio" ? (
           <AudioTrainingView
             slowSpeech={settings.slowSpeech}
             chimesEnabled={settings.chimesEnabled}
+            showPhoneticHints={settings.showPhoneticHints}
+            forcePhonetic={forcePhonetic}
             onAudioTap={() => bumpStat("audioTaps")}
             onQuizMatch={() => bumpStat("quizMatches")}
           />
@@ -161,6 +160,8 @@ export default function KinDayKidsHome() {
           <KidsGamesView
             slowSpeech={settings.slowSpeech}
             chimesEnabled={settings.chimesEnabled}
+            showPhoneticHints={settings.showPhoneticHints}
+            forcePhonetic={forcePhonetic}
             onGameComplete={() => bumpStat("gamesFinished")}
           />
         )}
@@ -168,7 +169,7 @@ export default function KinDayKidsHome() {
 
       <footer className="py-4 px-6 text-center text-[11px] text-stone-400 flex items-center justify-center gap-2">
         <Shield className="w-3.5 h-3.5" />
-        <span>Ad-free • Offline voice &amp; chimes • Zero tracking</span>
+        <span>kinDay తెలుగు • Ad-free • Offline Telugu voice &amp; chimes • Zero tracking</span>
       </footer>
 
       <SupervisionDrawer

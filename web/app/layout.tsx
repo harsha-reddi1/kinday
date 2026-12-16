@@ -2,8 +2,9 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "kinDay Kids — Audio Training & Calm Play",
-  description: "Ad-free audio training for 1–2 year olds and calm educational games for kids with built-in parent supervision.",
+  title: "kinDay తెలుగు Kids — Audio Training & Calm Play",
+  description:
+    "Ad-free Telugu audio training for 1–2 year old toddlers and calm Telugu games (shapes, memory, counting 1–10) with PIN-locked parent supervision.",
 };
 
 export default function RootLayout({
@@ -12,7 +13,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
+    <html lang="te">
       <body className="antialiased min-h-screen bg-amber-50/40">{children}</body>
     </html>
   );
