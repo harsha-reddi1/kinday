@@ -1,5 +1,7 @@
 {
   "version": 2,
+  "buildCommand": "npm --prefix web install && npm --prefix web run build",
+  "outputDirectory": "web/out",
   "rewrites": [
     {
       "source": "/api/(.*)",
@@ -7,6 +9,10 @@
     },
     {
       "source": "/docs",
+      "destination": "/api/index.py"
+    },
+    {
+      "source": "/redoc",
       "destination": "/api/index.py"
     },
     {

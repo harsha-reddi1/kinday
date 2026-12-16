@@ -16,10 +16,19 @@ from app.schemas.pairing import RedeemPairingCodeResponse
 
 class PairingService:
     def __init__(self):
-        self.supabase: Client = create_client(
-            settings.SUPABASE_URL,
-            settings.SUPABASE_SERVICE_ROLE_KEY,
-        )
+        self._supabase: Optional[Client] = None
+
+    @property
+    def supabase(self) -> Client:
+        """Lazily initializes the Supabase client so serverless cold-starts
+        on non-pairing routes (e.g. /docs, /api/health) never fail if env vars
+        are missing."""
+        if self._supabase is None:
+            self._supabase = create_client(
+                settings.SUPABASE_URL,
+                settings.SUPABASE_SERVICE_ROLE_KEY,
+            )
+        return self._supabase
 
     def create_pairing_code(self, child_id: str) -> str:
         """Generates and stores an 8-character single-use pairing code valid for 10 minutes."""
