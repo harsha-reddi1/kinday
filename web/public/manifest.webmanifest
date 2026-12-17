@@ -1,0 +1,16 @@
+{
+  "name": "kinDay తెలుగు Kids",
+  "short_name": "kinDay Kids",
+  "description": "Ad-free Telugu audio training for 1–2 year old toddlers and calm games with parent supervision.",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#FFFBF2",
+  "theme_color": "#FFFBF2",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

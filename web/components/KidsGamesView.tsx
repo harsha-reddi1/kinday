@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
+import { motion } from "framer-motion";
 import confetti from "canvas-confetti";
 import { RotateCcw, Volume2, Sparkles } from "lucide-react";
 import { TELUGU_NUMBERS } from "@/lib/content";
@@ -10,7 +11,9 @@ import {
   playGentleNudge,
   playTapPop,
   speakTelugu,
+  stopSpeech,
 } from "@/lib/audio";
+import { CardArtwork } from "@/components/Illustrations";
 
 interface KidsGamesViewProps {
   slowSpeech: boolean;
@@ -21,11 +24,11 @@ interface KidsGamesViewProps {
   onGameComplete: () => void;
 }
 
-const MEMORY_EMOJIS = ["🦁", "🐮", "🥭", "🌺", "🦚", "🐘"];
+const MEMORY_PAIR_IDS = ["simham", "aavu", "maamidi", "enugu", "baathu", "apple"];
 
 interface MemoryCard {
   uid: number;
-  emoji: string;
+  artId: string;
   flipped: boolean;
   matched: boolean;
 }
@@ -49,15 +52,18 @@ export default function KidsGamesView({
 }: KidsGamesViewProps) {
   const [activeGame, setActiveGame] = useState<"memory" | "shapes" | "counting">("memory");
 
-  // --- Game 1: జతలు కలుపుదాం (Memory Pairs) ---
   const [cards, setCards] = useState<MemoryCard[]>([]);
   const [flippedIds, setFlippedIds] = useState<number[]>([]);
   const [memoryWon, setMemoryWon] = useState(false);
 
+  useEffect(() => {
+    return () => stopSpeech();
+  }, []);
+
   const resetMemoryGame = useCallback(() => {
-    const deck = [...MEMORY_EMOJIS, ...MEMORY_EMOJIS]
+    const deck = [...MEMORY_PAIR_IDS, ...MEMORY_PAIR_IDS]
       .sort(() => Math.random() - 0.5)
-      .map((emoji, idx) => ({ uid: idx, emoji, flipped: false, matched: false }));
+      .map((artId, idx) => ({ uid: idx, artId, flipped: false, matched: false }));
     setCards(deck);
     setFlippedIds([]);
     setMemoryWon(false);
@@ -84,7 +90,7 @@ export default function KidsGamesView({
       const first = updated.find((c) => c.uid === firstId)!;
       const second = updated.find((c) => c.uid === secondId)!;
 
-      if (first.emoji === second.emoji) {
+      if (first.artId === second.artId) {
         setTimeout(() => {
           setCards((prev) => {
             const next = prev.map((c) =>
@@ -114,7 +120,6 @@ export default function KidsGamesView({
     }
   };
 
-  // --- Game 2: ఆకారాలు & రంగులు (Shapes & Colors) ---
   const [shapeChoices, setShapeChoices] = useState(SHAPE_OPTIONS.slice(0, 4));
   const [shapeTarget, setShapeTarget] = useState(SHAPE_OPTIONS[0]);
   const [shapeMessage, setShapeMessage] = useState("ఆకారాన్ని కనిపెట్టండి!");
@@ -155,7 +160,6 @@ export default function KidsGamesView({
     }
   };
 
-  // --- Game 3: తెలుగు అంకెలు 1–10 (Telugu Counting) ---
   const [countedUpTo, setCountedUpTo] = useState(0);
 
   const handleCountTap = (numIndex: number) => {
@@ -188,18 +192,20 @@ export default function KidsGamesView({
   };
 
   const renderSvgShape = (shape: string, color: string) => {
+    const strokeProps = { stroke: "#292524", strokeWidth: 3.5, strokeLinejoin: "round" as const };
     switch (shape) {
       case "circle":
-        return <circle cx="50" cy="50" r="38" fill={color} />;
+        return <circle cx="50" cy="50" r="36" fill={color} {...strokeProps} />;
       case "square":
-        return <rect x="14" y="14" width="72" height="72" rx="14" fill={color} />;
+        return <rect x="16" y="16" width="68" height="68" rx="14" fill={color} {...strokeProps} />;
       case "triangle":
-        return <polygon points="50,12 88,84 12,84" fill={color} />;
+        return <polygon points="50,14 86,82 14,82" fill={color} {...strokeProps} />;
       case "star":
         return (
           <polygon
-            points="50,8 61,36 92,38 68,58 76,88 50,71 24,88 32,58 8,38 39,36"
+            points="50,10 61,36 90,38 68,58 75,86 50,70 25,86 32,58 10,38 39,36"
             fill={color}
+            {...strokeProps}
           />
         );
       default:
@@ -207,6 +213,7 @@ export default function KidsGamesView({
           <path
             d="M50 84 C50 84 14 58 14 34 C14 21 24 12 35 12 C43 12 48 17 50 22 C52 17 57 12 65 12 C76 12 86 21 86 34 C86 58 50 84 50 84 Z"
             fill={color}
+            {...strokeProps}
           />
         );
     }
@@ -216,22 +223,21 @@ export default function KidsGamesView({
     <div className="space-y-6">
       <div className="flex flex-wrap items-center gap-2">
         {[
-          { id: "memory", label: "జతలు కలుపుదాం", hint: "Memory", emoji: "🃏" },
-          { id: "shapes", label: "ఆకారాలు & రంగులు", hint: "Shapes", emoji: "🔷" },
-          { id: "counting", label: "తెలుగు అంకెలు (1–10)", hint: "Counting", emoji: "⭐" },
+          { id: "memory", label: "జతలు కలుపుదాం", hint: "Memory" },
+          { id: "shapes", label: "ఆకారాలు & రంగులు", hint: "Shapes" },
+          { id: "counting", label: "తెలుగు అంకెలు (1–10)", hint: "Counting" },
         ].map((g) => (
           <button
             key={g.id}
             onClick={() => setActiveGame(g.id as typeof activeGame)}
             className={`px-4 py-2.5 rounded-2xl text-sm font-extrabold border-2 transition-all flex items-center gap-2 ${
               activeGame === g.id
-                ? "bg-sky-400 border-sky-500 text-stone-950 shadow-sm"
+                ? "bg-sky-400 border-sky-600 text-stone-950 shadow-sm"
                 : "bg-white border-stone-200 text-stone-700 hover:border-sky-300"
             }`}
           >
-            <span>{g.emoji}</span>
-            <span>{g.label}</span>
-            {showPhoneticHints && <span className="text-[11px] opacity-70">({g.hint})</span>}
+            <span className="font-telugu">{g.label}</span>
+            {showPhoneticHints && <span className="text-[11px] opacity-75">({g.hint})</span>}
           </button>
         ))}
       </div>
@@ -239,9 +245,9 @@ export default function KidsGamesView({
       {/* GAME 1: MEMORY PAIRS */}
       {activeGame === "memory" && (
         <div className="space-y-4">
-          <div className="flex items-center justify-between bg-white border border-stone-200 rounded-2xl p-4">
-            <p className="text-sm font-bold text-stone-800">
-              {memoryWon ? "🎉 భలే! అన్ని జతలు కలిపావు!" : "ఒకేలా ఉండే రెండు బొమ్మలను తెరవండి"}
+          <div className="flex items-center justify-between bg-white border-2 border-stone-200 rounded-2xl p-4">
+            <p className="font-telugu text-sm font-bold text-stone-800">
+              {memoryWon ? "భలే! అన్ని జతలు కలిపావు!" : "ఒకేలా ఉండే రెండు బొమ్మలను తెరవండి"}
             </p>
             <button
               onClick={resetMemoryGame}
@@ -255,20 +261,26 @@ export default function KidsGamesView({
             {cards.map((card) => {
               const revealed = card.flipped || card.matched;
               return (
-                <button
+                <motion.button
+                  type="button"
                   key={card.uid}
+                  whileTap={{ scale: 0.93 }}
                   onClick={() => handleFlipCard(card.uid)}
-                  className={`rounded-3xl border-4 flex items-center justify-center transition-all duration-200 active:scale-95 select-none ${
+                  className={`rounded-[2rem] border-2 tactile-card flex items-center justify-center p-4 ${
                     card.matched
-                      ? "bg-emerald-50 border-emerald-400 scale-[0.98]"
+                      ? "bg-emerald-50 border-emerald-400"
                       : revealed
                         ? "bg-white border-amber-400 shadow-md"
-                        : "bg-amber-200/80 border-amber-300 hover:bg-amber-200 shadow-sm"
+                        : "bg-amber-200 border-amber-400 hover:bg-amber-300/80 shadow-sm"
                   }`}
-                  style={{ minHeight: "120px" }}
+                  style={{ minHeight: "130px" }}
                 >
-                  <span className="text-5xl sm:text-6xl">{revealed ? card.emoji : "✨"}</span>
-                </button>
+                  {revealed ? (
+                    <CardArtwork id={card.artId} className="w-20 h-20 sm:w-24 sm:h-24" />
+                  ) : (
+                    <Sparkles className="w-9 h-9 text-amber-700" />
+                  )}
+                </motion.button>
               );
             })}
           </div>
@@ -280,8 +292,8 @@ export default function KidsGamesView({
         <div className="space-y-5">
           <div className="bg-white border-2 border-sky-200 rounded-3xl p-5 flex items-center justify-between gap-4">
             <div className="flex items-center gap-3">
-              <Sparkles className="w-6 h-6 text-sky-500" />
-              <p className="text-lg sm:text-xl font-black text-stone-900">{shapeMessage}</p>
+              <Sparkles className="w-6 h-6 text-sky-600" />
+              <p className="font-telugu text-lg sm:text-xl font-black text-stone-900">{shapeMessage}</p>
             </div>
             <button
               onClick={() =>
@@ -289,7 +301,8 @@ export default function KidsGamesView({
                   `${shapeTarget.telugu} ఎక్కడ ఉంది?`,
                   `Find ${shapeTarget.phonetic}`,
                   slowSpeech,
-                  forcePhonetic
+                  forcePhonetic,
+                  childVoice
                 )
               }
               className="px-4 py-2.5 bg-sky-100 hover:bg-sky-200 text-sky-900 font-bold text-xs rounded-2xl flex items-center gap-1.5"
@@ -300,20 +313,22 @@ export default function KidsGamesView({
 
           <div className="grid grid-cols-2 gap-4 sm:gap-6 max-w-2xl mx-auto">
             {shapeChoices.map((item) => (
-              <button
+              <motion.button
+                type="button"
                 key={item.id}
+                whileTap={{ scale: 0.94 }}
                 onClick={() => handleShapeTap(item)}
-                className="bg-white rounded-3xl border-4 border-stone-200 hover:border-sky-400 p-6 flex flex-col items-center justify-center gap-2 transition-all active:scale-95 shadow-sm"
-                style={{ minHeight: "170px" }}
+                className="bg-white rounded-[2rem] border-2 border-stone-300 hover:border-sky-400 tactile-card p-6 flex flex-col items-center justify-center gap-2 shadow-sm"
+                style={{ minHeight: "175px" }}
               >
-                <svg viewBox="0 0 100 100" className="w-24 h-24 sm:w-28 sm:h-28">
+                <svg viewBox="0 0 100 100" className="w-24 h-24 sm:w-28 sm:h-28" aria-hidden="true">
                   {renderSvgShape(item.shape, item.color)}
                 </svg>
-                <span className="text-base font-black text-stone-800">{item.telugu}</span>
+                <span className="font-telugu text-base font-black text-stone-800">{item.telugu}</span>
                 {showPhoneticHints && (
-                  <span className="text-[11px] font-semibold text-stone-500">{item.phonetic}</span>
+                  <span className="text-[11px] font-semibold text-stone-600">{item.phonetic}</span>
                 )}
-              </button>
+              </motion.button>
             ))}
           </div>
         </div>
@@ -322,10 +337,10 @@ export default function KidsGamesView({
       {/* GAME 3: TELUGU COUNTING 1-10 */}
       {activeGame === "counting" && (
         <div className="space-y-4">
-          <div className="flex items-center justify-between bg-white border border-stone-200 rounded-2xl p-4">
-            <p className="text-sm font-bold text-stone-800">
+          <div className="flex items-center justify-between bg-white border-2 border-stone-200 rounded-2xl p-4">
+            <p className="font-telugu text-sm font-bold text-stone-800">
               {countedUpTo === 10
-                ? "🌟 శభాష్! ఒకటి నుండి పది వరకు లెక్కించావు!"
+                ? "శభాష్! ఒకటి నుండి పది వరకు లెక్కించావు!"
                 : `వరుసగా నొక్కండి: ${countedUpTo} / 10`}
             </p>
             <button
@@ -341,28 +356,29 @@ export default function KidsGamesView({
               const done = item.num <= countedUpTo;
               const isNext = item.num === countedUpTo + 1;
               return (
-                <button
+                <motion.button
+                  type="button"
                   key={item.num}
+                  whileTap={{ scale: 0.93 }}
                   onClick={() => handleCountTap(idx)}
-                  className={`rounded-3xl border-4 p-4 flex flex-col items-center justify-center gap-1 transition-all active:scale-95 ${
+                  className={`rounded-[2rem] border-2 tactile-card p-4 flex flex-col items-center justify-center gap-1 ${
                     done
                       ? "bg-emerald-50 border-emerald-400"
                       : isNext
-                        ? "bg-amber-100 border-amber-400 shadow-md animate-pulse"
+                        ? "bg-amber-100 border-amber-400 shadow-md"
                         : "bg-white border-stone-200"
                   }`}
-                  style={{ minHeight: "132px" }}
+                  style={{ minHeight: "136px" }}
                 >
-                  <span className="text-2xl">{done ? "🌟" : "⭐"}</span>
                   <div className="flex items-baseline gap-2">
                     <span className="text-3xl font-black text-stone-900">{item.num}</span>
-                    <span className="text-xl font-black text-orange-600">{item.glyph}</span>
+                    <span className="font-telugu text-xl font-black text-orange-600">{item.glyph}</span>
                   </div>
-                  <span className="text-base font-extrabold text-stone-800">{item.telugu}</span>
+                  <span className="font-telugu text-base font-extrabold text-stone-800">{item.telugu}</span>
                   {showPhoneticHints && (
-                    <span className="text-[11px] font-semibold text-stone-500">{item.phonetic}</span>
+                    <span className="text-[11px] font-semibold text-stone-600">{item.phonetic}</span>
                   )}
-                </button>
+                </motion.button>
               );
             })}
           </div>

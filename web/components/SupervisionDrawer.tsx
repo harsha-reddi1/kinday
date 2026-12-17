@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react";
 import { Lock, X, ShieldCheck, Clock, Volume2, RotateCcw } from "lucide-react";
 import { PlayStats, SupervisionSettings } from "@/lib/content";
-import { findTeluguVoice } from "@/lib/audio";
+import { findTeluguVoice, subscribeVoicesChanged } from "@/lib/audio";
 
 interface SupervisionDrawerProps {
   open: boolean;
@@ -30,9 +30,10 @@ export default function SupervisionDrawer({
   const [hasNativeTeluguVoice, setHasNativeTeluguVoice] = useState(false);
 
   useEffect(() => {
-    if (open) {
-      setHasNativeTeluguVoice(Boolean(findTeluguVoice()));
-    }
+    if (!open) return;
+    const syncVoice = () => setHasNativeTeluguVoice(Boolean(findTeluguVoice()));
+    syncVoice();
+    return subscribeVoicesChanged(syncVoice);
   }, [open]);
 
   if (!open) return null;

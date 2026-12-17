@@ -201,6 +201,22 @@ export function findTeluguVoice(): SpeechSynthesisVoice | null {
   );
 }
 
+export function subscribeVoicesChanged(onUpdate: () => void): () => void {
+  if (typeof window === "undefined" || !("speechSynthesis" in window)) return () => {};
+  const synth = window.speechSynthesis;
+  synth.addEventListener("voiceschanged", onUpdate);
+  return () => synth.removeEventListener("voiceschanged", onUpdate);
+}
+
+export function stopSpeech() {
+  if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
+  try {
+    window.speechSynthesis.cancel();
+  } catch {
+    // Ignore
+  }
+}
+
 function createUtterance(
   text: string,
   teluguVoice: SpeechSynthesisVoice | null,

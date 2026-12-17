@@ -1,0 +1,7 @@
+<resources>
+    <string name="app_name">kinDay తెలుగు Kids</string>
+    <string name="supervision_pin_title">Grown-Up PIN</string>
+    <string name="supervision_title">పెద్దల పర్యవేక్షణ (Supervision)</string>
+    <string name="supervision_hint">Enter 4-digit PIN (default: 1234)</string>
+    <string name="incorrect_pin">Incorrect PIN</string>
+</resources>
