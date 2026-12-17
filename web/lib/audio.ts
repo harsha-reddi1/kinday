@@ -1,4 +1,4 @@
-// Offline Telugu + Phonetic Web Speech & Playful Synthesized Toddler Sound Effects
+// Offline Child-Friendly Telugu Web Speech & Playful Synthesized Toddler Sound Effects
 
 let audioCtx: AudioContext | null = null;
 
@@ -155,7 +155,7 @@ export function playSoundEffect(effect: SoundEffectType = "pop", enabled = true)
 
 export function playTapPop(enabled = true) {
   if (!enabled) return;
-  playTone(523.25, 0.12, 0, "sine", 0.12);
+  playTone(587.33, 0.12, 0, "sine", 0.12);
 }
 
 export function playCelebrationChord(enabled = true) {
@@ -201,36 +201,77 @@ export function findTeluguVoice(): SpeechSynthesisVoice | null {
   );
 }
 
+function createUtterance(
+  text: string,
+  teluguVoice: SpeechSynthesisVoice | null,
+  slowMode: boolean,
+  childVoice: boolean
+): SpeechSynthesisUtterance {
+  const utterance = new SpeechSynthesisUtterance(text);
+  if (teluguVoice) {
+    utterance.voice = teluguVoice;
+    utterance.lang = teluguVoice.lang || "te-IN";
+  } else {
+    const voices = window.speechSynthesis.getVoices();
+    const enVoice =
+      voices.find((v) => v.lang.toLowerCase() === "en-in") ||
+      voices.find((v) => v.lang.toLowerCase().startsWith("en") && /female|samantha|aria|zira|google/i.test(v.name)) ||
+      voices.find((v) => v.lang.toLowerCase().startsWith("en"));
+    if (enVoice) utterance.voice = enVoice;
+    utterance.lang = enVoice?.lang || "en-IN";
+  }
+
+  // Child-like pitch (bright & playful) vs gentle grown-up pitch
+  utterance.pitch = childVoice ? 1.42 : 1.08;
+  utterance.rate = slowMode ? 0.74 : 0.9;
+  utterance.volume = 1.0;
+  return utterance;
+}
+
 export function speakTelugu(
   teluguText: string,
   phoneticFallback: string,
   slowMode = true,
-  forcePhonetic = false
+  forcePhonetic = false,
+  childVoice = true
 ) {
   if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
   try {
     window.speechSynthesis.cancel();
     const teluguVoice = forcePhonetic ? null : findTeluguVoice();
-    const utterance = new SpeechSynthesisUtterance(teluguVoice ? teluguText : phoneticFallback);
-
-    if (teluguVoice) {
-      utterance.voice = teluguVoice;
-      utterance.lang = teluguVoice.lang || "te-IN";
-    } else {
-      const voices = window.speechSynthesis.getVoices();
-      const enIndia =
-        voices.find((v) => v.lang.toLowerCase() === "en-in") ||
-        voices.find((v) => v.lang.toLowerCase().startsWith("en"));
-      if (enIndia) utterance.voice = enIndia;
-      utterance.lang = enIndia?.lang || "en-IN";
-    }
-
-    utterance.rate = slowMode ? 0.78 : 0.94;
-    utterance.pitch = 1.08;
-    utterance.volume = 1.0;
-
+    const text = teluguVoice ? teluguText : phoneticFallback;
+    const utterance = createUtterance(text, teluguVoice, slowMode, childVoice);
     window.speechSynthesis.speak(utterance);
   } catch {
     // Ignore if speech synthesis is unavailable
+  }
+}
+
+/**
+ * Speaks in a gentle 2-step toddler training cadence:
+ * 1) Clear word ("ఆవు!")
+ * 2) Brief pause, then full cheerful phrase ("ఆవు! అంబా!")
+ */
+export function speakTeluguTrain(
+  wordTelugu: string,
+  phraseTelugu: string,
+  wordPhonetic: string,
+  phrasePhonetic: string,
+  slowMode = true,
+  forcePhonetic = false,
+  childVoice = true
+) {
+  if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
+  try {
+    window.speechSynthesis.cancel();
+    const teluguVoice = forcePhonetic ? null : findTeluguVoice();
+    const first = createUtterance(teluguVoice ? wordTelugu : wordPhonetic, teluguVoice, true, childVoice);
+    const second = createUtterance(teluguVoice ? phraseTelugu : phrasePhonetic, teluguVoice, slowMode, childVoice);
+    window.speechSynthesis.speak(first);
+    if (phraseTelugu !== wordTelugu || phrasePhonetic !== wordPhonetic) {
+      window.speechSynthesis.speak(second);
+    }
+  } catch {
+    // Ignore
   }
 }

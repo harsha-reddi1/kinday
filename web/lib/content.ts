@@ -135,6 +135,8 @@ export const TELUGU_NUMBERS = [
 export interface SupervisionSettings {
   ageMode: AgeMode;
   slowSpeech: boolean;
+  childVoice: boolean;
+  repeatTraining: boolean;
   chimesEnabled: boolean;
   showPhoneticHints: boolean;
   voicePreference: VoicePreference;
@@ -150,12 +152,14 @@ export interface PlayStats {
   secondsPlayed: number;
 }
 
-const SETTINGS_KEY = "kinday_telugu_supervision_v1";
+const SETTINGS_KEY = "kinday_telugu_supervision_v2";
 const STATS_KEY = "kinday_telugu_stats_v1";
 
 export const DEFAULT_SETTINGS: SupervisionSettings = {
   ageMode: "all",
   slowSpeech: true,
+  childVoice: true,
+  repeatTraining: true,
   chimesEnabled: true,
   showPhoneticHints: true,
   voicePreference: "auto",

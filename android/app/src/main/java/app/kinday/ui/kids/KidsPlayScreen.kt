@@ -133,6 +133,7 @@ fun KidsPlayScreen(isTablet: Boolean) {
         mutableStateOf(AgeMode.valueOf(prefs.getString("age_mode", AgeMode.ALL.name) ?: AgeMode.ALL.name))
     }
     var slowSpeech by remember { mutableStateOf(prefs.getBoolean("slow_speech", true)) }
+    var childVoice by remember { mutableStateOf(prefs.getBoolean("child_voice", true)) }
     var chimesEnabled by remember { mutableStateOf(prefs.getBoolean("chimes", true)) }
     var showPhonetics by remember { mutableStateOf(prefs.getBoolean("phonetics", true)) }
     val dailyLimitMinutes by remember { mutableIntStateOf(prefs.getInt("limit_min", 15)) }
@@ -275,7 +276,14 @@ fun KidsPlayScreen(isTablet: Boolean) {
                                     .clickable {
                                         activeCardId = card.id
                                         audioTrainer.playTapChime(chimesEnabled)
-                                        audioTrainer.speakTelugu(card.spokenTelugu, card.spokenPhonetic, slowSpeech)
+                                        audioTrainer.speakTeluguTrain(
+                                            card.teluguLabel,
+                                            card.spokenTelugu,
+                                            card.phoneticLabel,
+                                            card.spokenPhonetic,
+                                            slowSpeech,
+                                            childVoice
+                                        )
                                         wordsHeard += 1
                                     },
                                 shape = RoundedCornerShape(26.dp),
@@ -482,6 +490,13 @@ fun KidsPlayScreen(isTablet: Boolean) {
                                     label = { Text(label) }
                                 )
                             }
+                        }
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
+                            Text("Child-like cheerful voice")
+                            Switch(checked = childVoice, onCheckedChange = {
+                                childVoice = it
+                                prefs.edit().putBoolean("child_voice", it).apply()
+                            })
                         }
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
                             Text("Slow toddler voice")

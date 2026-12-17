@@ -200,7 +200,25 @@ export default function SupervisionDrawer({
             </strong>
           </div>
           <label className="flex items-center justify-between p-3 rounded-2xl border border-stone-200 cursor-pointer">
-            <span className="text-sm font-semibold text-stone-800">Slow, clear toddler voice (1–2 yrs)</span>
+            <span className="text-sm font-semibold text-stone-800">Child-like cheerful voice (పిల్లల స్వరం)</span>
+            <input
+              type="checkbox"
+              checked={settings.childVoice}
+              onChange={(e) => onUpdateSettings({ ...settings, childVoice: e.target.checked })}
+              className="accent-orange-600 w-4 h-4"
+            />
+          </label>
+          <label className="flex items-center justify-between p-3 rounded-2xl border border-stone-200 cursor-pointer">
+            <span className="text-sm font-semibold text-stone-800">2-step word training (Word → Sound)</span>
+            <input
+              type="checkbox"
+              checked={settings.repeatTraining}
+              onChange={(e) => onUpdateSettings({ ...settings, repeatTraining: e.target.checked })}
+              className="accent-orange-600 w-4 h-4"
+            />
+          </label>
+          <label className="flex items-center justify-between p-3 rounded-2xl border border-stone-200 cursor-pointer">
+            <span className="text-sm font-semibold text-stone-800">Slow, clear toddler speed (1–2 yrs)</span>
             <input
               type="checkbox"
               checked={settings.slowSpeech}

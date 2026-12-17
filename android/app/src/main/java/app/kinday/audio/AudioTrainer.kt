@@ -31,12 +31,36 @@ class AudioTrainer(context: Context) : TextToSpeech.OnInitListener {
         }
     }
 
-    fun speakTelugu(teluguText: String, phoneticFallback: String, slowMode: Boolean = true) {
+    fun speakTelugu(
+        teluguText: String,
+        phoneticFallback: String,
+        slowMode: Boolean = true,
+        childVoice: Boolean = true
+    ) {
         if (!isReady) return
         val spoken = if (hasNativeTeluguVoice) teluguText else phoneticFallback
-        tts?.setSpeechRate(if (slowMode) 0.78f else 0.94f)
-        tts?.setPitch(1.08f)
+        tts?.setSpeechRate(if (slowMode) 0.74f else 0.9f)
+        tts?.setPitch(if (childVoice) 1.42f else 1.08f)
         tts?.speak(spoken, TextToSpeech.QUEUE_FLUSH, null, spoken.hashCode().toString())
+    }
+
+    fun speakTeluguTrain(
+        wordTelugu: String,
+        phraseTelugu: String,
+        wordPhonetic: String,
+        phrasePhonetic: String,
+        slowMode: Boolean = true,
+        childVoice: Boolean = true
+    ) {
+        if (!isReady) return
+        val w = if (hasNativeTeluguVoice) wordTelugu else wordPhonetic
+        val p = if (hasNativeTeluguVoice) phraseTelugu else phrasePhonetic
+        tts?.setSpeechRate(if (slowMode) 0.74f else 0.9f)
+        tts?.setPitch(if (childVoice) 1.42f else 1.08f)
+        tts?.speak(w, TextToSpeech.QUEUE_FLUSH, null, "w_${w.hashCode()}")
+        if (p != w) {
+            tts?.speak(p, TextToSpeech.QUEUE_ADD, null, "p_${p.hashCode()}")
+        }
     }
 
     fun playTapChime(enabled: Boolean = true) {

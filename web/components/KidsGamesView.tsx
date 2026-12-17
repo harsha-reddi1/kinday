@@ -14,6 +14,7 @@ import {
 
 interface KidsGamesViewProps {
   slowSpeech: boolean;
+  childVoice: boolean;
   chimesEnabled: boolean;
   showPhoneticHints: boolean;
   forcePhonetic: boolean;
@@ -40,6 +41,7 @@ const SHAPE_OPTIONS = [
 
 export default function KidsGamesView({
   slowSpeech,
+  childVoice,
   chimesEnabled,
   showPhoneticHints,
   forcePhonetic,
@@ -92,7 +94,7 @@ export default function KidsGamesView({
               setMemoryWon(true);
               playCelebrationChord(chimesEnabled);
               confetti({ particleCount: 90, spread: 80, origin: { y: 0.6 } });
-              speakTelugu("భలే! అన్నీ కలిపావు!", "Bhaley! Great job!", slowSpeech, forcePhonetic);
+              speakTelugu("భలే! అన్నీ కలిపావు!", "Bhaley! Great job!", slowSpeech, forcePhonetic, childVoice);
               onGameComplete();
             } else {
               playCelebrationChord(chimesEnabled);
@@ -123,8 +125,8 @@ export default function KidsGamesView({
     setShapeChoices(shuffled);
     setShapeTarget(pick);
     setShapeMessage(`${pick.telugu} ఎక్కడ ఉంది?`);
-    speakTelugu(`${pick.telugu} ఎక్కడ ఉంది?`, `Find ${pick.phonetic}`, slowSpeech, forcePhonetic);
-  }, [slowSpeech, forcePhonetic]);
+    speakTelugu(`${pick.telugu} ఎక్కడ ఉంది?`, `Find ${pick.phonetic}`, slowSpeech, forcePhonetic, childVoice);
+  }, [slowSpeech, forcePhonetic, childVoice]);
 
   useEffect(() => {
     if (activeGame === "shapes") {
@@ -137,7 +139,7 @@ export default function KidsGamesView({
       playCelebrationChord(chimesEnabled);
       confetti({ particleCount: 60, spread: 65, origin: { y: 0.6 } });
       setShapeMessage(`భలే! ${item.telugu}!`);
-      speakTelugu(`భలే! ${item.telugu}!`, `Bhaley! ${item.phonetic}`, slowSpeech, forcePhonetic);
+      speakTelugu(`భలే! ${item.telugu}!`, `Bhaley! ${item.phonetic}`, slowSpeech, forcePhonetic, childVoice);
       onGameComplete();
       setTimeout(startShapeRound, 1500);
     } else {
@@ -147,7 +149,8 @@ export default function KidsGamesView({
         `అది ${item.telugu}. ${shapeTarget.telugu} ఎక్కడ ఉంది?`,
         `That is ${item.phonetic}. Find ${shapeTarget.phonetic}`,
         slowSpeech,
-        forcePhonetic
+        forcePhonetic,
+        childVoice
       );
     }
   };
@@ -164,7 +167,8 @@ export default function KidsGamesView({
         `${expected.telugu} నొక్కండి!`,
         `Tap ${expected.phonetic} next!`,
         slowSpeech,
-        forcePhonetic
+        forcePhonetic,
+        childVoice
       );
       playGentleNudge(chimesEnabled);
       return;
@@ -172,12 +176,12 @@ export default function KidsGamesView({
     const item = TELUGU_NUMBERS[numIndex];
     setCountedUpTo(num);
     playCountNote(numIndex, chimesEnabled);
-    speakTelugu(item.telugu, item.phonetic, slowSpeech, forcePhonetic);
+    speakTelugu(item.telugu, item.phonetic, slowSpeech, forcePhonetic, childVoice);
     if (num === 10) {
       setTimeout(() => {
         playCelebrationChord(chimesEnabled);
         confetti({ particleCount: 90, spread: 75, origin: { y: 0.6 } });
-        speakTelugu("శభాష్! పది వరకు లెక్కించావు!", "Shabash! Counted to ten!", slowSpeech, forcePhonetic);
+        speakTelugu("శభాష్! పది వరకు లెక్కించావు!", "Shabash! Counted to ten!", slowSpeech, forcePhonetic, childVoice);
         onGameComplete();
       }, 450);
     }
